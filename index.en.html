@@ -116,7 +116,7 @@
   <link rel="preload" as="image"
     href="https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?w=900&q=75&auto=format&fit=crop">
 
-  <link rel="stylesheet" href="/assets/css/landing.css?v=4">
+  <link rel="stylesheet" href="/assets/css/landing.css?v=5">
 </head>
 
 <body>
@@ -126,7 +126,7 @@
     <div class="container">
       <a href="index.en.html" class="logo" aria-label="Dotacian"><span class="wordmark" aria-hidden="true"></span></a>
       <nav class="nav" aria-label="Main">
-        <a href="#dos-lados">Buyers and suppliers</a>
+        <a href="#como-funciona">How it works</a>
         <a href="#ia">Dotacian AI</a>
         <a href="#plataforma">Platform</a>
         <a href="#contratos">Contracts</a>
@@ -160,7 +160,7 @@
             <a href="#agendar-demo" class="btn-pill">Book your demo
               <span class="arrow"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 5l7 7-7 7"/></svg></span>
             </a>
-            <a href="#dos-lados" class="btn-link">See how it works
+            <a href="#como-funciona" class="btn-link">See how it works
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
             </a>
           </div>
@@ -213,22 +213,107 @@
         <div class="steps">
           <div class="step">
             <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg></div>
-            <div><strong>Request</strong><span>Say what you need in your own words</span></div>
+            <div><strong>Ask</strong><span>Any team explains what it needs, in its own words</span></div>
           </div>
           <div class="step">
             <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></div>
-            <div><strong>Compare</strong><span>Options lined up on the same criteria</span></div>
+            <div><strong>Clarify</strong><span>The agent asks what’s missing and builds the brief</span></div>
           </div>
           <div class="step">
             <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></div>
-            <div><strong>Approve</strong><span>Every decision with a clear owner</span></div>
+            <div><strong>Choose</strong><span>Purchasing gets 3 to 5 options to decide on</span></div>
           </div>
           <div class="step">
             <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg></div>
-            <div><strong>Contract</strong><span>Clear changes up to the final proposal</span></div>
+            <div><strong>Move forward</strong><span>The agent asks the supplier for information or a demo</span></div>
           </div>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- Cómo funciona -->
+  <section class="section" id="como-funciona">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="eyebrow">How it works</span>
+        <h2>Ask for what you need. The agent asks the right questions<span class="bdot">.</span></h2>
+        <p>Sales, Marketing or HR don’t need to know about purchasing. They write what they need, and the purchasing department gets a clear request with options to decide on.</p>
+      </div>
+      <div class="ex-tabs reveal" role="tablist" aria-label="Sample requests"><button type="button" class="ex-tab active" role="tab" id="ex-tab-equipos" aria-selected="true" aria-controls="ex-equipos" data-ex="equipos">10 laptops</button><button type="button" class="ex-tab" role="tab" id="ex-tab-rh" aria-selected="false" aria-controls="ex-rh" data-ex="rh">HR software</button><button type="button" class="ex-tab" role="tab" id="ex-tab-crm" aria-selected="false" aria-controls="ex-crm" data-ex="crm">A CRM</button><button type="button" class="ex-tab" role="tab" id="ex-tab-evento" aria-selected="false" aria-controls="ex-evento" data-ex="evento">Event in Cancun</button></div>
+      <div class="ex" id="ex-equipos" role="tabpanel" aria-labelledby="ex-tab-equipos">
+        <article class="ex-col ex-chat">
+          <h3><i>1</i>The team asks</h3>
+          <p class="ex-sub">Sales chats with the agent</p>
+          <div class="msgs"><div class="msg me">I need 10 laptops for my sales team.</div><div class="msg ag">Laptops or desktops? Will they travel with them?</div><div class="msg me">Laptops, they visit clients every day.</div><div class="msg ag">Which programs do they use, and when do you need them?</div><div class="msg me">CRM and video calls. Before January 15.</div></div>
+        </article>
+        <article class="ex-col">
+          <h3><i>2</i>Purchasing gets the brief</h3>
+          <p class="ex-sub">Summarized by the agent, confirmed by the team</p>
+          <dl class="brief"><div class="kv"><dt>What</dt><dd>10 lightweight laptops</dd></div><div class="kv"><dt>Use</dt><dd>CRM and video calls</dd></div><div class="kv"><dt>Date</dt><dd>January 15</dd></div><div class="kv"><dt>Includes</dt><dd>Warranty and support</dd></div></dl>
+        </article>
+        <article class="ex-col">
+          <h3><i>3</i>Options to choose from</h3>
+          <p class="ex-sub">3 to 5, depending on your company policy</p>
+          <ul class="opts"><li><b>Direct purchase</b><span>Immediate delivery</span></li><li><b>36-month lease</b><span>Includes replacement</span></li><li><b>Refurbished units</b><span>Lower cost</span></li></ul>
+        </article>
+        <div class="ex-next"><i>4</i><div><h3>The agent moves ahead with the supplier</h3><p>Requests volume pricing and availability from all three suppliers.</p></div></div>
+      </div>
+      <div class="ex" id="ex-rh" role="tabpanel" aria-labelledby="ex-tab-rh" hidden>
+        <article class="ex-col ex-chat">
+          <h3><i>1</i>The team asks</h3>
+          <p class="ex-sub">Human Resources chats with the agent</p>
+          <div class="msgs"><div class="msg me">I need HR software.</div><div class="msg ag">What do you want to solve first: payroll, time off or hiring?</div><div class="msg me">Payroll and time off.</div><div class="msg ag">For how many people, and in which countries?</div><div class="msg me">120 people, in Mexico and Colombia.</div></div>
+        </article>
+        <article class="ex-col">
+          <h3><i>2</i>Purchasing gets the brief</h3>
+          <p class="ex-sub">Summarized by the agent, confirmed by the team</p>
+          <dl class="brief"><div class="kv"><dt>What</dt><dd>Payroll and time off</dd></div><div class="kv"><dt>People</dt><dd>120</dd></div><div class="kv"><dt>Countries</dt><dd>Mexico and Colombia</dd></div><div class="kv"><dt>To confirm</dt><dd>Budget</dd></div></dl>
+        </article>
+        <article class="ex-col">
+          <h3><i>3</i>Options to choose from</h3>
+          <p class="ex-sub">3 to 5, depending on your company policy</p>
+          <ul class="opts"><li><b>Platform A</b><span>Covers both countries</span></li><li><b>Platform B</b><span>Shorter implementation</span></li><li><b>Platform C</b><span>Payroll via a local partner</span></li></ul>
+        </article>
+        <div class="ex-next"><i>4</i><div><h3>The agent moves ahead with the supplier</h3><p>Schedules a demo with the two chosen platforms.</p></div></div>
+      </div>
+      <div class="ex" id="ex-crm" role="tabpanel" aria-labelledby="ex-tab-crm" hidden>
+        <article class="ex-col ex-chat">
+          <h3><i>1</i>The team asks</h3>
+          <p class="ex-sub">Sales chats with the agent</p>
+          <div class="msgs"><div class="msg me">We want to get a CRM.</div><div class="msg ag">How many people will use it, and what do you use today?</div><div class="msg me">25 people. We use spreadsheets today.</div><div class="msg ag">Which tools does it need to connect to?</div><div class="msg me">Email, WhatsApp and invoicing.</div></div>
+        </article>
+        <article class="ex-col">
+          <h3><i>2</i>Purchasing gets the brief</h3>
+          <p class="ex-sub">Summarized by the agent, confirmed by the team</p>
+          <dl class="brief"><div class="kv"><dt>What</dt><dd>Sales CRM</dd></div><div class="kv"><dt>Users</dt><dd>25</dd></div><div class="kv"><dt>Connections</dt><dd>Email, WhatsApp, invoicing</dd></div><div class="kv"><dt>Migration</dt><dd>From spreadsheets</dd></div></dl>
+        </article>
+        <article class="ex-col">
+          <h3><i>3</i>Options to choose from</h3>
+          <p class="ex-sub">3 to 5, depending on your company policy</p>
+          <ul class="opts"><li><b>CRM A</b><span>Connects all three tools</span></li><li><b>CRM B</b><span>Easier to adopt</span></li><li><b>CRM C</b><span>Lower cost per user</span></li></ul>
+        </article>
+        <div class="ex-next"><i>4</i><div><h3>The agent moves ahead with the supplier</h3><p>Requests a demo with sample data and the migration cost.</p></div></div>
+      </div>
+      <div class="ex" id="ex-evento" role="tabpanel" aria-labelledby="ex-tab-evento" hidden>
+        <article class="ex-col ex-chat">
+          <h3><i>1</i>The team asks</h3>
+          <p class="ex-sub">Marketing chats with the agent</p>
+          <div class="msgs"><div class="msg me">I need an agency for an event in Cancun in January.</div><div class="msg ag">What kind of event is it, and how many people will attend?</div><div class="msg me">Sales convention, 150 people, two nights.</div><div class="msg ag">What should the agency take care of?</div><div class="msg me">Hotel, transfers and production.</div></div>
+        </article>
+        <article class="ex-col">
+          <h3><i>2</i>Purchasing gets the brief</h3>
+          <p class="ex-sub">Summarized by the agent, confirmed by the team</p>
+          <dl class="brief"><div class="kv"><dt>What</dt><dd>Agency for a convention</dd></div><div class="kv"><dt>Attendees</dt><dd>150, two nights</dd></div><div class="kv"><dt>Place and date</dt><dd>Cancun, January</dd></div><div class="kv"><dt>Scope</dt><dd>Hotel, transfers, production</dd></div></dl>
+        </article>
+        <article class="ex-col">
+          <h3><i>3</i>Options to choose from</h3>
+          <p class="ex-sub">3 to 5, depending on your company policy</p>
+          <ul class="opts"><li><b>Agency A</b><span>Covers the full scope</span></li><li><b>Agency B</b><span>Own team in Cancun</span></li><li><b>Agency C</b><span>Strong production, no hotel</span></li></ul>
+        </article>
+        <div class="ex-next"><i>4</i><div><h3>The agent moves ahead with the supplier</h3><p>Shares the brief and requests a proposal with available dates.</p></div></div>
+      </div>
+      <p class="ex-policy">You set the rules: how many options are presented, who chooses and what the agent can do without asking.</p>
     </div>
   </section>
 
@@ -285,20 +370,6 @@
       <div class="ai-grid">
         <article class="ai-card reveal">
           <div>
-            <h3>Ask the way you talk</h3>
-            <p>Write what you need and Dotacian turns it into a structured request, ready for purchasing.</p>
-          </div>
-          <div class="ai-vis" aria-hidden="true">
-            <div class="say">“We need payroll software for 120 people before March”</div>
-            <div class="kv"><span>Category</span><b>Software</b></div>
-            <div class="kv"><span>Users</span><b>120</b></div>
-            <div class="kv"><span>Deadline</span><b>February 28</b></div>
-            <div class="kv"><span>Budget</span><b class="miss">To confirm</b></div>
-          </div>
-        </article>
-
-        <article class="ai-card reveal">
-          <div>
             <h3>Search in parallel</h3>
             <p>Several agents explore suppliers at once and explain why each option fits, or doesn't.</p>
           </div>
@@ -308,6 +379,19 @@
             <div class="opt"><b>Supplier B</b><span class="chip">Meets all</span></div>
             <div class="opt"><b>Supplier C</b><span class="chip warn">Tight timeline</span></div>
             <div class="cta">Invite to quote</div>
+          </div>
+        </article>
+
+        <article class="ai-card reveal">
+          <div>
+            <h3>Talk to the supplier</h3>
+            <p>The agent requests prices, clears up questions or schedules a demo, and logs every answer in the process.</p>
+          </div>
+          <div class="ai-vis" aria-hidden="true">
+            <div class="t">Supplier A <span>Today</span></div>
+            <div class="opt"><b>Price for 120 users</b><span class="chip">Received</span></div>
+            <div class="opt"><b>Implementation time</b><span class="chip">Received</span></div>
+            <div class="opt"><b>Demo with the team</b><span class="chip info">Tue 10:00</span></div>
           </div>
         </article>
 
@@ -637,6 +721,7 @@
       <div class="footer-row">
         <span class="wordmark" role="img" aria-label="Dotacian"></span>
         <div class="meta">
+          <a href="#como-funciona">How it works</a>
           <a href="#dos-lados">Buyers and suppliers</a>
           <a href="#ia">Dotacian AI</a>
           <a href="#plataforma">Platform</a>
@@ -660,7 +745,7 @@
       <button class="drawer-close" id="drawer-close" aria-label="Close menu">&times;</button>
     </div>
     <nav class="drawer-nav">
-      <a href="#dos-lados">Buyers and suppliers</a>
+      <a href="#como-funciona">How it works</a>
       <a href="#ia">Dotacian AI</a>
       <a href="#plataforma">Platform</a>
       <a href="#contratos">Contracts</a>
@@ -727,6 +812,27 @@
         document.getElementById('demo-panel-form').hidden = which !== 'form';
       });
     });
+
+    // Ejemplos de solicitudes
+    const exTabs = [...document.querySelectorAll('[data-ex]')];
+    const pickEx = (tab) => exTabs.forEach(t => {
+      const on = t === tab;
+      t.classList.toggle('active', on);
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+      t.tabIndex = on ? 0 : -1;
+      document.getElementById('ex-' + t.dataset.ex).hidden = !on;
+    });
+    exTabs.forEach((t, i) => {
+      t.addEventListener('click', () => pickEx(t));
+      t.addEventListener('keydown', (e) => {
+        const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+        if (!step) return;
+        const next = exTabs[(i + step + exTabs.length) % exTabs.length];
+        pickEx(next);
+        next.focus();
+      });
+    });
+    pickEx(exTabs[0]);
   </script>
 
   <!-- Supabase SDK -->
