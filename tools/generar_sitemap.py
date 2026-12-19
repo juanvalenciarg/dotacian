@@ -17,6 +17,9 @@ SUPABASE_URL = 'https://awuhvewotmwelurmjvmu.supabase.co'
 SUPABASE_ANON_KEY = 'sb_publishable_4WG86Fal8RQ3tV0sNXZIow_hikHt0Aq'
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'sitemap.xml')
 
+# Fecha del último cambio de contenido de estas páginas; actualízala al editarlas.
+PAGES_LASTMOD = '2026-12-19'
+
 # Páginas públicas con su par de idioma (es, en).
 PAGES = [
     ('/', '/index.en.html', '1.0'),
@@ -58,7 +61,7 @@ def main():
     for es, en, prio in PAGES:
         versions = [('es', SITE + es), ('en', SITE + en)]
         for loc in (SITE + es, SITE + en):
-            lines += url_entry(loc, versions, priority=prio)
+            lines += url_entry(loc, versions, lastmod=PAGES_LASTMOD, priority=prio)
 
     groups = {}
     for p in posts:

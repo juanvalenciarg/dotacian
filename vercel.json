@@ -1,4 +1,10 @@
 {
+  "headers": [
+    {
+      "source": "/(app|bodega|catalogo\\.seller|configuracion|configuracion\\.seller|configurar-prenda|cotizaciones|cotizaciones\\.seller|dot|empleados|envios\\.seller|facturas|login\\.admin|login\\.seller|marketplace|mi-login|mi|mi_dotacion|muestras|onboarding|onboarding\\.seller|ordenes|ordenes\\.seller|pagos\\.seller|portal\\.seller|recuperar|restablecer|roles|seguimiento|seller|studio|sucursales|uniformes)\\.html",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
+    }
+  ],
   "redirects": [
     { "source": "/index.es.html", "destination": "/", "permanent": true },
     { "source": "/index.html", "destination": "/", "permanent": true }

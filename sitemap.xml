@@ -2,6 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://www.dotacian.com/</loc>
+    <lastmod>2026-12-19</lastmod>
     <priority>1.0</priority>
     <xhtml:link rel="alternate" hreflang="es" href="https://www.dotacian.com/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.dotacian.com/index.en.html"/>
@@ -9,6 +10,7 @@
   </url>
   <url>
     <loc>https://www.dotacian.com/index.en.html</loc>
+    <lastmod>2026-12-19</lastmod>
     <priority>1.0</priority>
     <xhtml:link rel="alternate" hreflang="es" href="https://www.dotacian.com/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.dotacian.com/index.en.html"/>
@@ -16,6 +18,7 @@
   </url>
   <url>
     <loc>https://www.dotacian.com/blog.es.html</loc>
+    <lastmod>2026-12-19</lastmod>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="es" href="https://www.dotacian.com/blog.es.html"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.dotacian.com/blog.html"/>
@@ -23,23 +26,32 @@
   </url>
   <url>
     <loc>https://www.dotacian.com/blog.html</loc>
+    <lastmod>2026-12-19</lastmod>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="es" href="https://www.dotacian.com/blog.es.html"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.dotacian.com/blog.html"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.dotacian.com/blog.es.html"/>
   </url>
   <url>
+    <loc>https://www.dotacian.com/articulo.html?slug=the-myth-of-just-size-up-to-be-safe-how-bad-sizing-drives-up-your-returns</loc>
+    <lastmod>2026-11-27</lastmod>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.dotacian.com/articulo.html?slug=the-myth-of-just-size-up-to-be-safe-how-bad-sizing-drives-up-your-returns"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.dotacian.com/articulo.html?slug=el-mito-de-pide-una-talla-ms-grande-por-si-acaso-cmo-el-mal-tallaje-dispara-tus-devoluciones"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.dotacian.com/articulo.html?slug=el-mito-de-pide-una-talla-ms-grande-por-si-acaso-cmo-el-mal-tallaje-dispara-tus-devoluciones"/>
+  </url>
+  <url>
+    <loc>https://www.dotacian.com/articulo.html?slug=el-mito-de-pide-una-talla-ms-grande-por-si-acaso-cmo-el-mal-tallaje-dispara-tus-devoluciones</loc>
+    <lastmod>2026-11-27</lastmod>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.dotacian.com/articulo.html?slug=the-myth-of-just-size-up-to-be-safe-how-bad-sizing-drives-up-your-returns"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.dotacian.com/articulo.html?slug=el-mito-de-pide-una-talla-ms-grande-por-si-acaso-cmo-el-mal-tallaje-dispara-tus-devoluciones"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.dotacian.com/articulo.html?slug=el-mito-de-pide-una-talla-ms-grande-por-si-acaso-cmo-el-mal-tallaje-dispara-tus-devoluciones"/>
+  </url>
+  <url>
     <loc>https://www.dotacian.com/articulo.html?slug=cuntos-uniformes-tienes-realmente-tres-pasos-para-averiguarlo</loc>
     <lastmod>2026-11-02</lastmod>
     <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.dotacian.com/articulo.html?slug=the-end-of-uniform-chaos-why-corporate-apparel-management-must-enter-the-tech-era</loc>
-    <lastmod>2026-08-09</lastmod>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="en" href="https://www.dotacian.com/articulo.html?slug=the-end-of-uniform-chaos-why-corporate-apparel-management-must-enter-the-tech-era"/>
-    <xhtml:link rel="alternate" hreflang="es" href="https://www.dotacian.com/articulo.html?slug=el-fin-del-caos-de-los-uniformes-por-qu-la-gestin-de-dotaciones-corporativas-debe-evolucionar-a-la-era-tech"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.dotacian.com/articulo.html?slug=el-fin-del-caos-de-los-uniformes-por-qu-la-gestin-de-dotaciones-corporativas-debe-evolucionar-a-la-era-tech"/>
   </url>
   <url>
     <loc>https://www.dotacian.com/articulo.html?slug=the-numbers-game-how-much-money-your-company-loses-on-uniforms-due-to-employee-turnover</loc>
@@ -48,6 +60,14 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://www.dotacian.com/articulo.html?slug=the-numbers-game-how-much-money-your-company-loses-on-uniforms-due-to-employee-turnover"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://www.dotacian.com/articulo.html?slug=el-juego-de-los-nmeros-cunto-dinero-pierde-tu-empresa-en-uniformes-debido-a-la-rotacin-de-personal"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.dotacian.com/articulo.html?slug=el-juego-de-los-nmeros-cunto-dinero-pierde-tu-empresa-en-uniformes-debido-a-la-rotacin-de-personal"/>
+  </url>
+  <url>
+    <loc>https://www.dotacian.com/articulo.html?slug=the-end-of-uniform-chaos-why-corporate-apparel-management-must-enter-the-tech-era</loc>
+    <lastmod>2026-08-09</lastmod>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.dotacian.com/articulo.html?slug=the-end-of-uniform-chaos-why-corporate-apparel-management-must-enter-the-tech-era"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.dotacian.com/articulo.html?slug=el-fin-del-caos-de-los-uniformes-por-qu-la-gestin-de-dotaciones-corporativas-debe-evolucionar-a-la-era-tech"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.dotacian.com/articulo.html?slug=el-fin-del-caos-de-los-uniformes-por-qu-la-gestin-de-dotaciones-corporativas-debe-evolucionar-a-la-era-tech"/>
   </url>
   <url>
     <loc>https://www.dotacian.com/articulo.html?slug=from-intuition-to-data-how-ai-can-predict-your-uniform-inventory-for-next-quarter</loc>
