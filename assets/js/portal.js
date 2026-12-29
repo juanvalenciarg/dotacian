@@ -23,9 +23,9 @@
   const provider = (id) => db.providers.find(v => v.id === id);
   const provName = (p) => (provider(p.providerId) || {}).name || p.providerName || '';
   const canBuy = () => role === 'compras';
-  const stageName = (s) => D.STAGES.find(x => x[0] === s)[1];
+  const stageName = (s) => (D.STAGES.find(x => x[0] === s) || [])[1] || 'Cancelada';
   const isArea = () => db.view === 'area';
-  const active = () => db.processes.filter(p => p.stage !== 'cerrado');
+  const active = () => db.processes.filter(p => !['cerrado', 'cancelado'].includes(p.stage));
   const hasOptions = (p) => !live || p.options.length > 0; // en el ejemplo las opciones ya vienen dadas
   const openClauses = (p) => p.clauses.filter(c => c.status === 'abierta');
 
@@ -56,7 +56,7 @@
   // ── Piezas ──
   const TURN = { empresa: ['warn', 'Tu empresa'], proveedor: ['info', 'Proveedor'] };
   const chip = (cls, text) => `<span class="pc-chip ${cls}">${esc(text)}</span>`;
-  const turnChip = (p) => { const t = TURN[D.turn(p)]; return t ? chip(t[0], t[1]) : chip('ok', 'Cerrado'); };
+  const turnChip = (p) => { const t = TURN[D.turn(p)]; return t ? chip(t[0], t[1]) : p.stage === 'cancelado' ? chip('bad', 'Cancelada') : chip('ok', 'Cerrado'); };
   const DOC = { vigente: ['ok', 'Vigente'], por_vencer: ['warn', 'Por vencer'], vencido: ['bad', 'Vencido'], falta: ['bad', 'Falta'], solicitado: ['info', 'Solicitado'] };
   const docChip = (d) => chip(...DOC[D.docState(d)]);
   const btn = (act, text, cls = '', data = '') => `<button type="button" class="pc-btn ${cls}" data-act="${act}" ${data}>${text}</button>`;
@@ -65,6 +65,7 @@
   const kpi = (label, value, note, cls = '') => `<div class="pc-kpi"><span>${label}</span><b>${value}</b><em class="${cls}">${note}</em></div>`;
   const filters = (m, list) => `<div class="pc-filters" role="group" aria-label="Filtrar">${list.map(([k, t, n]) => `<button type="button" data-act="filter" data-m="${m}" data-k="${k}" aria-pressed="${(filter[m] || 'todos') === k}">${t} <span>${n}</span></button>`).join('')}</div>`;
   const table = (heads, rows) => `<div class="pc-card pc-scroll"><table class="pc-table"><thead><tr>${heads.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`;
+  const cancelled = (list) => { const n = list.filter(p => p.stage === 'cancelado').length; return n ? [['cancelado', 'Cancelados', n]] : []; };
   const link = (m, id, text) => `<a href="${url(m, id)}" data-go="${m}" data-id="${id || ''}">${text}</a>`;
 
   // ── Procesos ──
@@ -73,6 +74,8 @@
     active().filter(p => p.stage === 'aprobacion').slice(0, 1).forEach(p => out.push(['Aprobaciones', `<b>${esc(p.title)}</b> espera una decisión desde hace ${ago(p.dates.aprobacion).toLowerCase()}.`, link('aprobaciones', '', 'Revisar')]));
     db.providers.forEach(v => v.docs.filter(d => D.docState(d) === 'vencido').slice(0, 1).forEach(d => out.push(['Documentos', `<b>${esc(d.name)}</b> de ${esc(v.name)} está vencido.`, link('documentos', '', 'Solicitar actualización')])));
     active().filter(p => p.stage === 'contrato' && openClauses(p).length).slice(0, 1).forEach(p => out.push(['Contratos', `${openClauses(p).length === 1 ? 'Queda <b>1 cláusula</b>' : `Quedan <b>${openClauses(p).length} cláusulas</b>`} por acordar en ${esc(p.title)}.`, link('contratos', p.id, 'Ver cambios')]));
+    const asks = db.changes.filter(c => c.status === 'pendiente').length;
+    if (asks) out.push(['Peticiones', `${asks === 1 ? '<b>1 petición</b> de cambio espera' : `<b>${asks} peticiones</b> de cambio esperan`} tu respuesta.`, link('solicitudes', '', 'Responder')]);
     const asked = active().filter(p => p.stage === 'solicitud');
     const pend = asked.filter(hasOptions).length;
     const bare = asked.length - pend;
@@ -90,7 +93,7 @@
     const approvals = list.filter(p => p.stage === 'aprobacion').length;
     // Promedio de días por etapa: etapas terminadas + lo que lleva la actual
     const avg = D.STAGES.slice(0, 4).map(([s, name], i) => {
-      const d = db.processes.filter(p => p.dates[s]).map(p => {
+      const d = db.processes.filter(p => p.dates[s] && p.stage !== 'cancelado').map(p => {
         const next = D.STAGES.slice(i + 1).map(x => p.dates[x[0]]).find(Boolean);
         return ((next ? new Date(next) : Date.now()) - new Date(p.dates[s])) / D.DAY;
       });
@@ -98,7 +101,7 @@
     });
     const max = Math.max(1, ...avg.map(a => a[1]));
     const f = filter.procesos || 'todos';
-    const shown = f === 'todos' ? list : f === 'cerrados' ? db.processes.filter(p => p.stage === 'cerrado') : list.filter(p => D.turn(p) === f);
+    const shown = f === 'todos' ? list : ['cerrado', 'cancelado'].includes(f) ? db.processes.filter(p => p.stage === f) : list.filter(p => D.turn(p) === f);
     const rows = shown.map(p => `<tr><td>${link('procesos', p.id, `<b>${esc(p.title)}</b>`)}<small>#${p.id}${p.providerId ? ' · ' + esc(provName(p)) : ''}</small></td><td>${esc(p.area)}</td><td>${stageName(p.stage)}</td><td>${ago(p.dates[p.stage])}</td><td>${turnChip(p)}</td></tr>`).join('');
     const total = Math.max(1, t.empresa + t.proveedor);
     const ins = insights();
@@ -119,7 +122,7 @@
             <p class="pc-leg"><i></i>Proveedor <b>${t.proveedor}</b></p><p class="pc-leg w"><i></i>Tu empresa <b>${t.empresa}</b></p>
           </section>
         </div>
-        ${filters('procesos', [['todos', 'Activos', list.length], ['empresa', 'Le toca a tu empresa', t.empresa], ['proveedor', 'Le toca al proveedor', t.proveedor], ['cerrados', 'Contratados', db.processes.length - list.length]])}
+        ${filters('procesos', [['todos', 'Activos', list.length], ['empresa', 'Le toca a tu empresa', t.empresa], ['proveedor', 'Le toca al proveedor', t.proveedor], ['cerrado', 'Contratados', db.processes.filter(p => p.stage === 'cerrado').length], ...cancelled(db.processes)])}
         ${rows ? table(['Proceso', 'Área', 'Etapa', 'En esta etapa', 'Le toca a'], rows) : empty(db.processes.length ? 'No hay procesos aquí' : 'Aún no hay procesos de compra', db.processes.length ? 'Cambia el filtro o crea una solicitud nueva.' : 'Crea la primera solicitud para empezar.')}
       </div>
       <aside class="pc-ai" aria-label="Pendientes"><h2>Qué mover hoy</h2>
@@ -146,6 +149,7 @@
       documentos: [v && `Faltan documentos de ${esc(v.name)}.`, link('documentos', '', 'Ver documentos')],
       aprobacion: ['La compra espera una decisión.', link('aprobaciones', '', 'Ir a aprobaciones')],
       contrato: [openClauses(p).length ? `${plural(openClauses(p).length, 'cláusula', 'cláusulas')} por acordar.` : 'Todo está acordado. Falta cerrar el contrato.', link('contratos', p.id, 'Abrir contrato')],
+      cancelado: [`Se canceló el ${date(p.dates.cancelado || p.dates.solicitud)}.`, ''],
       cerrado: ['El proceso terminó y el contrato está acordado.', link('contratos', p.id, 'Ver contrato')],
     }[p.stage];
     return `<p class="pc-back">${link('procesos', '', 'Procesos')}</p>` + head(p.title, `#${p.id} · ${esc(p.area)} · Pedido por ${esc(p.by)}`, turnChip(p)) + `
@@ -165,14 +169,17 @@
     if (p) return vOpciones(p);
     const base = isArea() ? db.processes.filter(x => x.area === me.area) : db.processes;
     const pend = base.filter(x => x.stage === 'solicitud');
+    const moving = base.filter(x => !['solicitud', 'cancelado'].includes(x.stage));
+    const asks = isArea() ? [] : db.changes.filter(c => c.status === 'pendiente');
     const f = filter.solicitudes || 'todos';
-    const shown = [...(f === 'pendientes' ? pend : f === 'curso' ? base.filter(x => x.stage !== 'solicitud') : base)].sort((a, b) => b.id - a.id);
-    const rows = shown.map(x => `<tr><td>${link('solicitudes', x.id, `<b>${esc(x.title)}</b>`)}<small>#${x.id}</small></td><td>${esc(x.area)}<small>${esc(x.by)}</small></td><td>${date(x.dates.solicitud)}</td><td>${x.stage === 'solicitud' ? (hasOptions(x) ? chip('warn', 'Por elegir') : chip('info', 'Buscando opciones')) : x.stage === 'cerrado' ? chip('ok', 'Contratada') : chip('info', 'En ' + stageName(x.stage).toLowerCase())}</td></tr>`).join('');
+    const shown = [...(f === 'pendientes' ? pend : f === 'curso' ? moving : f === 'cancelado' ? base.filter(x => x.stage === f) : base)].sort((a, b) => b.id - a.id);
+    const rows = shown.map(x => `<tr><td>${link('solicitudes', x.id, `<b>${esc(x.title)}</b>`)}<small>#${x.id}</small></td><td>${esc(x.area)}<small>${esc(x.by)}</small></td><td>${date(x.dates.solicitud)}</td><td>${x.stage === 'solicitud' ? (hasOptions(x) ? chip('warn', 'Por elegir') : chip('info', 'Buscando opciones')) : x.stage === 'cerrado' ? chip('ok', 'Contratada') : x.stage === 'cancelado' ? chip('bad', 'Cancelada') : chip('info', 'En ' + stageName(x.stage).toLowerCase())}${pendingChange(x.id) ? '<small>Con petición de cambio</small>' : ''}</td></tr>`).join('');
     const policy = !canBuy() || isArea() ? '' : `<section class="pc-card pc-policy"><div><h2>Política de compras</h2><p class="pc-muted">Define qué recibe cada solicitud y quién decide.</p></div>
         <label>Opciones por solicitud<select data-set="options">${[3, 4, 5].map(n => `<option ${db.policy.options === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-        <label>Quién elige<select data-set="chooser"><option value="compras" ${db.policy.chooser === 'compras' ? 'selected' : ''}>Compras</option><option value="area" ${db.policy.chooser === 'area' ? 'selected' : ''}>El área que pide</option></select></label>${live ? btn('team', 'Perfiles del equipo') : ''}</section>`;
+        <label>Quién elige<select data-set="chooser"><option value="compras" ${db.policy.chooser === 'compras' ? 'selected' : ''}>Compras</option><option value="area" ${db.policy.chooser === 'area' ? 'selected' : ''}>El área que pide</option></select></label>${dotOn() ? btn('rules', 'Escribir políticas') : ''}${db.link ? btn('dot-link', 'Enlace para las áreas') : ''}${live ? btn('team', 'Perfiles del equipo') : ''}</section>`;
     return head(isArea() ? 'Mis solicitudes' : 'Solicitudes', isArea() ? `${me.area === 'Sin área' ? '' : `Área de ${esc(me.area)}. `}Escribe lo que necesitas y sigue aquí cada compra.` : `Lo que piden las áreas · ${plural(pend.length, 'por elegir', 'por elegir')}`, isArea() ? '' : btn('new', '+ Nueva solicitud', 'primary')) + (isArea() ? `<section class="pc-card pc-ask-card">${askBox()}</section>` : policy) +
-      filters('solicitudes', [['todos', 'Todas', base.length], ['pendientes', 'Por elegir', pend.length], ['curso', 'En proceso', base.length - pend.length]]) +
+      (asks.length ? `<section class="pc-asks"><h2 class="pc-h2">Peticiones por responder</h2>${asks.map(c => changeCard(c, true)).join('')}</section>` : '') +
+      filters('solicitudes', [['todos', 'Todas', base.length], ['pendientes', 'Por elegir', pend.length], ['curso', 'En proceso', moving.length], ...cancelled(base)]) +
       (rows ? table(['Solicitud', 'Área', 'Fecha', 'Estado'], rows) : empty('Aún no hay solicitudes aquí', 'Aquí verás el avance de cada compra que pidas.', isArea() ? '' : btn('new', 'Nueva solicitud', 'primary')));
   }
 
@@ -185,25 +192,26 @@
     const note = isArea() && missing > 0 ? 'Compras está buscando opciones. Aparecerán aquí.'
       : can ? (opts.length ? 'Elige una para iniciar el proceso.' : 'Agrega las opciones que encontraste.')
       : byArea ? 'Según la política, elige el área que pidió.' : 'Según la política, elige el departamento de compras.';
-    const body = p.stage !== 'solicitud'
+    const body = p.stage === 'cancelado' ? `<section class="pc-card"><h2>Estado</h2><p>La solicitud se canceló el ${date(p.dates.cancelado || p.dates.solicitud)}.</p></section>` : p.stage !== 'solicitud'
       ? `<section class="pc-card"><h2>Estado</h2><p>La compra ya está en <b>${stageName(p.stage).toLowerCase()}</b> con ${esc(provName(p))}.</p>${isArea() ? '' : `<p>${link('procesos', p.id, 'Abrir el proceso')}</p>`}</section>`
       : `<section><div class="pc-ap-top"><div><h2 class="pc-h2">Opciones para decidir</h2><p class="pc-muted">${note}${edit && missing > 0 && opts.length ? ` ${missing === 1 ? 'Falta 1' : `Faltan ${missing}`} según la política.` : ''}</p></div>${edit && missing > 0 ? btn('new-option', '+ Agregar opción', '', `data-id="${p.id}"`) : ''}</div>
         <div class="pc-opts">${opts.map(o => `<article class="pc-card"><h3>${esc(o.name)}</h3><p>${esc(o.why)}</p><b>${money(o.amount)}${o.monthly ? ' al mes' : ''}</b>
           ${can ? btn('choose', 'Elegir', 'primary', `data-id="${p.id}" data-i="${o.id}"`) : ''}${edit || (!live && can) ? btn('contact', live ? 'Registrar petición de demo' : 'Pedir información o demo', '', `data-id="${p.id}" data-i="${o.id}"`) : ''}${edit ? btn('drop-option', 'Quitar', '', `data-i="${o.id}"`) : ''}</article>`).join('')}</div></section>`;
-    return `<p class="pc-back">${link('solicitudes', '', isArea() ? 'Mis solicitudes' : 'Solicitudes')}</p>` + head(p.title, `#${p.id} · ${esc(p.area)} · ${esc(p.by)} · ${date(p.dates.solicitud)}`) +
-      `<div class="pc-req"><section class="pc-card"><h2>Ficha</h2>${briefHtml(p.brief)}</section>${body}</div>`;
+    return `<p class="pc-back">${link('solicitudes', '', isArea() ? 'Mis solicitudes' : 'Solicitudes')}</p>` + head(p.title, `#${p.id} · ${esc(p.area)} · ${esc(p.by)} · ${date(p.dates.solicitud)}`, dotOn() && isArea() && D.canChange(p, 'cancelacion') && !pendingChange(p.id) ? btn('dot-edit', 'Pedir un cambio', '', `data-id="${p.id}"`) : '') +
+      `<div class="pc-req">${db.changes.filter(c => c.processId === p.id).slice(-5).reverse().map(c => changeCard(c)).join('')}<section class="pc-card"><h2>Ficha</h2>${briefHtml(p.brief)}</section>${body}</div>`;
   }
 
   // ── Nueva solicitud: escribir, revisar la ficha y enviar ──
   const TRIES = ['10 computadores para mi equipo de ventas', 'Un software de RH', 'Contratar un CRM', 'Una agencia para un evento en Cancún en enero'];
   const askBox = () => `<form class="pc-ask-box" data-form="ask">
-      <label for="pc-need">¿Qué necesitas comprar?</label>
+      <label for="pc-need">${dotOn() && !draft ? 'Escríbele a Dot' : '¿Qué necesitas comprar?'}</label>
       <textarea id="pc-need" name="text" rows="3" maxlength="1000" required placeholder="Escríbelo con tus palabras. Ej.: necesito 10 computadores para mi equipo de ventas, para enero.">${esc((draft && draft.text) || '')}</textarea>
       <div class="pc-tries">${TRIES.map(t => `<button type="button" data-act="try">${t}</button>`).join('')}</div>
       <button class="pc-btn primary big">Continuar</button></form>`;
   const newHead = (title, text) => `<header class="pc-new-head"><p>${esc(me.name === 'Tú' ? 'Nueva solicitud' : `Hola, ${me.name}`)}</p><h1>${title}</h1><span>${text}</span></header>`;
 
   function vNueva() {
+    if (dotOn() && !draft) return vDot();
     const back = `<p class="pc-back">${link('solicitudes', '', isArea() ? 'Mis solicitudes' : 'Solicitudes')}</p>`;
     if (draft && draft.sent) {
       const area = db.policy.chooser === 'area';
@@ -231,10 +239,155 @@
     if (!title) return;
     const done = (n) => { draft = { sent: n }; render(); window.scrollTo(0, 0); focusNew('.pc-new-head h1'); };
     if (live) return send('create_request', { p_company: live.companyId, p_title: title, p_category: draft.category, p_brief: draftBrief() }, 'Solicitud enviada', 'Compras ya puede ver la ficha.', done);
+    done(addExample(title, draft.category, draftBrief()));
+  }
+  function addExample(title, category, brief) {
     const id = Math.max(1000, ...db.processes.map(p => p.id)) + 1;
     const now = new Date().toISOString();
-    db.processes.push({ id, title, area: isArea() ? me.area : 'Compras', by: me.name, category: draft.category, stage: 'solicitud', providerId: null, amount: 0, monthly: false, clauses: [], brief: draftBrief(), dates: { solicitud: now }, log: [{ at: now, text: `${me.name} creó la solicitud` }] });
-    D.save(db); done(id);
+    db.processes.push({ id, title, area: isArea() ? me.area : 'Compras', by: me.name, category, stage: 'solicitud', providerId: null, amount: 0, monthly: false, clauses: [], options: [], brief, dates: { solicitud: now }, log: [{ at: now, text: `${me.name} creó la solicitud` }] });
+    D.save(db);
+    return id;
+  }
+
+  // ── Dot: conversación a la izquierda, ficha a la derecha ──
+  const newChat = () => ({ id: crypto.randomUUID(), messages: [], draft: null, typed: '', busy: false, failed: '' });
+  let chat = newChat();
+  const demoReply = window.PortalDotDemo(D);
+  const dotOn = () => !live || db.dot; // sin la migración de Dot se usa el formulario
+  const pendingChange = (id) => db.changes.find(c => c.processId === id && c.status === 'pendiente');
+
+  const changeRows = (p, list, compare) => `<ul class="pc-diff">${list.map(([k, v]) => { const old = compare && p && p.brief.find(b => b[0].toLowerCase() === k.toLowerCase()); return `<li><span>${esc(k)}</span><p>${old ? `<del>${esc(old[1])}</del> ` : ''}<ins>${esc(v)}</ins></p></li>`; }).join('')}</ul>`;
+  const CHANGE = { pendiente: ['warn', 'Espera a Compras'], aceptada: ['ok', 'Aceptada'], rechazada: ['bad', 'No aceptada'] };
+  function changeCard(c, titled) {
+    const p = byId(c.processId);
+    const open = c.status === 'pendiente';
+    const name = c.kind === 'cambio' ? 'Cambio en la ficha' : 'Cancelar la solicitud';
+    return `<article class="pc-card pc-change"><div class="pc-ap-top"><div><h2>${titled ? link('solicitudes', p.id, `${name} · ${esc(p.title)}`) : name}</h2><p class="pc-muted">${titled ? `#${p.id} · ` : ''}${esc(c.by)} · ${date(c.at)}</p></div>${chip(...CHANGE[c.status])}</div>
+      ${c.kind === 'cambio' ? changeRows(p, c.changes, open) : ''}${c.reason ? `<p class="pc-text">${esc(c.reason)}</p>` : ''}${c.response ? `<p class="pc-text"><b>Compras:</b> ${esc(c.response)}</p>` : ''}
+      ${open && canBuy() && !isArea() ? `<div class="pc-acts">${D.canChange(p, c.kind) ? '' : '<span class="pc-muted">La compra ya avanzó y no admite esta petición.</span>'}${btn('change-no', 'No aceptar', '', `data-id="${c.id}"`)}${D.canChange(p, c.kind) ? btn('change-yes', c.kind === 'cambio' ? 'Aceptar cambio' : 'Cancelar solicitud', 'primary', `data-id="${c.id}"`) : ''}</div>` : ''}</article>`;
+  }
+
+  const DOT_TRIES = () => ['Necesito 10 computadores para mi equipo de ventas', 'Una agencia para un evento en Cancún', '¿En qué va mi última solicitud?', '¿Cuáles son las políticas de compra?'];
+  function vDot() {
+    const last = chat.messages.length - 1;
+    const bubble = (m, i) => `<li class="${m.role}"><p>${esc(m.text)}</p>${m.sent ? link('solicitudes', m.sent, 'Ver la solicitud') : ''}${m.change && i === last && byId(m.change.number) ? proposal(m.change) : ''}</li>`;
+    const proposal = (c) => { const p = byId(c.number); return `<div class="pc-proposal"><b>${c.kind === 'cambio' ? 'Pedir un cambio' : 'Pedir que se cancele'}</b><small>#${p.id} · ${esc(p.title)}</small>${c.kind === 'cambio' ? changeRows(p, c.changes, true) : ''}${c.reason ? `<p>${esc(c.reason)}</p>` : ''}${btn('dot-change', 'Enviar petición a Compras', 'primary')}</div>`; };
+    const d = chat.draft;
+    const missing = d ? d.fields.filter(f => !f[1].trim()).length : 0;
+    const ficha = d ? `<form class="pc-card pc-ficha pc-form" data-form="dot-send"><fieldset ${chat.busy ? 'disabled' : ''}><legend>Tu solicitud</legend>
+        <p class="pc-muted">${missing ? `${plural(missing, 'dato queda', 'datos quedan')} por confirmar. Puedes enviarla así.` : 'Está completa. Revísala antes de enviarla.'}</p>
+        <label>Título<input data-ficha="title" maxlength="120" required value="${esc(d.title)}"></label>
+        ${d.fields.map(([k, v], i) => `<label>${esc(k)}<input data-ficha="${i}" maxlength="300" autocomplete="off" placeholder="Por confirmar" value="${esc(v)}"></label>`).join('')}
+        <button class="pc-btn primary big">Enviar a Compras</button></fieldset></form>`
+      : '<section class="pc-card pc-ficha"><h2>Tu solicitud</h2><p class="pc-muted">Cuando pidas algo, Dot irá llenando aquí la ficha. Tú la revisas y la envías.</p></section>';
+    return `<p class="pc-back">${link('solicitudes', '', isArea() ? 'Mis solicitudes' : 'Solicitudes')}</p>` +
+      head('Habla con Dot', 'Pide una compra, pregunta en qué va o consulta las políticas.', last >= 0 ? btn('dot-new', 'Nueva conversación') : '') + `
+      <div class="pc-dot ${d ? 'has-ficha' : ''}"><section class="pc-card pc-chat" aria-label="Conversación con Dot">
+        <ol class="pc-thread" id="pc-thread" tabindex="0" aria-label="Mensajes">
+          ${last < 0 ? `<li class="dot"><p>Hola${me.name === 'Tú' || me.name === 'Usuario' ? '' : `, ${esc(me.name.split(' ')[0])}`}. Soy Dot, de Compras. ¿Qué necesitas?</p></li>` : chat.messages.map(bubble).join('')}
+          ${chat.busy ? '<li class="dot"><p class="pc-typing">Dot está escribiendo…</p></li>' : ''}
+          ${chat.failed ? `<li class="fail"><p>${esc(chat.failed)}</p><div>${btn('dot-retry', 'Reintentar', 'small')}${btn('dot-form', 'Usar el formulario', 'small')}</div></li>` : ''}</ol>
+        ${last < 0 ? `<div class="pc-tries">${DOT_TRIES().map(t => `<button type="button" data-act="dot-try">${t}</button>`).join('')}</div>` : ''}
+        <form class="pc-composer" data-form="dot"><label class="pc-sr" for="pc-say">Mensaje para Dot</label>
+          <textarea id="pc-say" rows="2" maxlength="2000" required placeholder="Escribe con tus palabras">${esc(chat.typed)}</textarea>
+          <button class="pc-btn primary" ${chat.busy ? 'disabled' : ''}>Enviar</button></form>
+        ${live ? '' : '<p class="pc-muted pc-note">En este ejemplo Dot sigue un guion. Con los datos de tu empresa conversa con inteligencia artificial.</p>'}
+      </section>${ficha}</div>`;
+  }
+
+  const onDot = () => { const r = route(); return r.m === 'solicitudes' && r.id === 'nueva' && !draft; };
+  function showDot() {
+    if (!onDot()) return;
+    render();
+    const box = document.getElementById('pc-thread');
+    if (box) box.scrollTop = box.scrollHeight;
+    focusNew('#pc-say');
+  }
+  function openDot(typed) {
+    draft = null;
+    if (typed) chat.typed = typed;
+    go('solicitudes', 'nueva');
+    showDot();
+  }
+  function dotSays(m) {
+    chat.messages.push({ role: 'dot', ...m });
+    document.getElementById('pc-live').textContent = m.text;
+  }
+  async function sayToDot(text, again) {
+    if (chat.busy) return;
+    const c = chat; // si empieza otra conversación, esta respuesta se descarta
+    if (!again) c.messages.push({ role: 'user', text });
+    Object.assign(c, { typed: '', busy: true, failed: '' });
+    if (onDot()) showDot(); else openDot();
+    try {
+      const r = live ? await live.say(c.id, text, c.draft) : await new Promise(ok => setTimeout(() => ok(demoReply(c, text, db, isArea() ? me.area : '')), 500));
+      if (c !== chat) return;
+      c.draft = r.draft;
+      c.busy = false;
+      dotSays({ text: r.message, change: r.change });
+    } catch (err) {
+      console.error('Dot:', err);
+      if (c !== chat) return;
+      c.busy = false;
+      c.failed = err.known ? `${err.message}.` : 'No pude responder. Inténtalo de nuevo o usa el formulario.';
+    }
+    showDot();
+  }
+  function sendFicha() {
+    const d = chat.draft;
+    const title = d.title.trim();
+    if (!title || chat.busy) return;
+    const brief = d.fields.map(([k, v]) => [k, v.trim() || 'Por confirmar']);
+    const done = (n) => { chat.draft = null; chat.asking = null; dotSays({ text: `Listo, Compras ya tiene tu solicitud. Quedó con el número #${n}.`, sent: n }); showDot(); };
+    if (live) return send('dot_send', { p_company: live.companyId, p_chat: chat.id, p_title: title, p_category: d.category, p_brief: brief }, 'Solicitud enviada', 'Compras ya puede ver la ficha.', done);
+    done(addExample(title, d.category, brief));
+  }
+  function sendChange() {
+    const c = chat.messages[chat.messages.length - 1].change;
+    const p = byId(c.number);
+    const done = () => { dotSays({ text: `Envié tu petición sobre la #${p.id} a Compras. Nada cambia hasta que la acepten.` }); showDot(); };
+    if (live) return send('request_change', { p_process: p.uuid, p_kind: c.kind, p_changes: c.changes, p_reason: c.reason, p_chat: chat.id }, 'Petición enviada', 'Compras la revisará.', done);
+    db.changes.push({ id: 'c' + Date.now(), processId: p.id, kind: c.kind, changes: c.changes, reason: c.reason, by: me.name, status: 'pendiente', response: '', at: new Date().toISOString() });
+    D.save(db); done();
+  }
+  function resolveChange(id, ok, note) {
+    const c = db.changes.find(x => x.id === id);
+    const title = ok ? (c.kind === 'cambio' ? 'Cambio aceptado' : 'Solicitud cancelada') : 'Petición no aceptada';
+    const text = ok && c.kind === 'cambio' ? 'La ficha quedó actualizada.' : 'El área lo verá en su solicitud.';
+    if (live) return send('resolve_change', { p_change: id, p_accept: ok, p_note: note }, title, text);
+    D.resolveChange(db, c, ok, note);
+    if (dialog.open) dialog.close();
+    commit(title, text);
+  }
+  function openRules() {
+    dialog.innerHTML = `<div class="pc-dlg-head"><h2 id="pc-dialog-title">Políticas de compra</h2><button type="button" class="pc-x" data-act="close" aria-label="Cerrar">✕</button></div>
+      <form class="pc-form" data-form="rules"><p class="pc-muted">Dot responde las dudas de las áreas solo con este texto. Puede consultarlo cualquier persona con acceso al portal o al enlace de Dot.</p>
+        <label>Políticas<textarea name="rules" rows="12" maxlength="20000" placeholder="Ej.: montos que necesitan aprobación, plazos para pedir, qué se compra y qué no.">${esc(db.policy.rules || '')}</textarea></label>
+        <div class="pc-dlg-foot">${btn('close', 'Cancelar')}<button class="pc-btn primary">Guardar políticas</button></div></form>`;
+    if (!dialog.open) dialog.showModal();
+    dialog.querySelector('textarea').focus();
+  }
+  function saveRules(rules) {
+    if (live) return send('set_rules', { p_company: live.companyId, p_rules: rules }, 'Políticas guardadas', 'Dot ya responde con este texto.');
+    db.policy.rules = rules; dialog.close(); commit('Políticas guardadas', 'Dot ya responde con este texto.');
+  }
+
+  const linkUrl = () => `${location.origin}/pedir/${db.link.slug}`;
+  function openLink() {
+    const l = db.link;
+    dialog.innerHTML = `<div class="pc-dlg-head"><h2 id="pc-dialog-title">Enlace para las áreas</h2><button type="button" class="pc-x" data-act="close" aria-label="Cerrar">✕</button></div>
+      <form class="pc-form" data-form="link"><p class="pc-muted">Quien tenga el enlace y un correo autorizado puede pedirle a Dot sin tener cuenta. Entra con un código que llega a su correo y ve solo sus solicitudes.</p>
+        <div class="pc-copy"><span>${esc(linkUrl())}</span>${btn('copy-link', 'Copiar', 'small')}</div>
+        <label class="pc-check"><input type="checkbox" name="enabled" ${l.enabled ? 'checked' : ''}>Enlace activo</label>
+        <label>Dominios autorizados<input name="domains" placeholder="empresa.com" value="${esc(l.domains.join(', '))}"></label>
+        <label>Correos autorizados<textarea name="emails" rows="4" placeholder="Para personas con un correo de otro dominio. Sepáralos con comas o líneas.">${esc(l.emails.join('\n'))}</textarea></label>
+        <div class="pc-dlg-foot">${btn('close', 'Cancelar')}<button class="pc-btn primary">Guardar enlace</button></div></form>`;
+    if (!dialog.open) dialog.showModal();
+  }
+  function saveLink(data) {
+    const list = (s) => s.split(/[\s,;]+/).filter(Boolean);
+    const on = data.enabled === 'on';
+    send('set_link', { p_company: live.companyId, p_enabled: on, p_domains: list(data.domains), p_emails: list(data.emails) }, on ? 'Enlace activo' : 'Enlace apagado', on ? 'Ya puedes compartirlo con las áreas.' : 'Nadie puede entrar con él.');
   }
 
   // ── Proveedores ──
@@ -293,7 +446,7 @@
     const list = active().filter(p => p.stage === 'aprobacion');
     return head('Aprobaciones', list.length ? `${plural(list.length, 'compra espera', 'compras esperan')} una decisión` : 'No hay decisiones pendientes') +
       (list.length ? `<div class="pc-approvals">${list.map(p => `<article class="pc-card"><div class="pc-ap-top"><div><h2>${link('procesos', p.id, esc(p.title))}</h2><p class="pc-muted">${esc(p.area)} · Pedido por ${esc(p.by)} · Espera desde hace ${ago(p.dates.aprobacion).toLowerCase()}</p></div><b>${price(p)}</b></div>
-        ${briefHtml([['Proveedor', provName(p)], ...p.brief])}
+        ${pendingChange(p.id) ? `<p class="pc-warn">El área pidió ${pendingChange(p.id).kind === 'cambio' ? 'un cambio en la ficha' : 'cancelar esta compra'}. ${link('solicitudes', p.id, 'Ver la petición')}</p>` : ''}${briefHtml([['Proveedor', provName(p)], ...p.brief])}
         <label>Comentario <span>(obligatorio para devolver)</span><textarea id="note-${p.id}" rows="2" maxlength="400"></textarea></label>
         <div class="pc-acts">${btn('reject', 'Devolver a solicitud', '', `data-id="${p.id}"`)}${btn('approve', 'Aprobar compra', 'primary', `data-id="${p.id}"`)}</div></article>`).join('')}</div>`
         : empty('Todo aprobado', 'Cuando un proveedor complete sus documentos, la compra aparecerá aquí.'));
@@ -334,7 +487,7 @@
 
   function render() {
     const { m, id } = route();
-    const count = { solicitudes: active().filter(p => p.stage === 'solicitud').length, aprobaciones: active().filter(p => p.stage === 'aprobacion').length, documentos: db.providers.flatMap(v => v.docs).filter(d => ['vencido', 'falta'].includes(D.docState(d))).length };
+    const count = { solicitudes: active().filter(p => p.stage === 'solicitud').length + db.changes.filter(c => c.status === 'pendiente').length, aprobaciones: active().filter(p => p.stage === 'aprobacion').length, documentos: db.providers.flatMap(v => v.docs).filter(d => ['vencido', 'falta'].includes(D.docState(d))).length };
     document.getElementById('pc-nav').innerHTML = Object.entries(MODULES).filter(([k]) => !isArea() || k === 'solicitudes').map(([k, t]) => `<a href="${url(k)}" data-go="${k}" class="nav-item ${k === m ? 'active' : ''}" ${k === m ? 'aria-current="page"' : ''}><span class="nav-icon">${svg(I[k])}</span><span class="nav-label">${isArea() ? 'Mis solicitudes' : t}</span>${!isArea() && count[k] ? `<span class="pc-count">${count[k]}</span>` : ''}</a>`).join('');
     document.getElementById('pc-view').innerHTML = live ? '' : [['compras', 'Compras'], ['area', 'Área usuaria']].map(([k, t]) => `<button type="button" data-act="view" data-k="${k}" aria-pressed="${db.view === k}">${t}</button>`).join('');
     document.title = `${isArea() ? 'Mis solicitudes' : MODULES[m]} | Dotacian`;
@@ -343,7 +496,16 @@
     if (live && m === 'procesos' && id && byId(id)) loadLog(byId(id)).catch(showError);
     document.getElementById('app-layout-wrapper').classList.remove('sidebar-open');
   }
-  const showError = (err) => { console.error(err); showToast('No se pudo completar', esc(/fetch|network/i.test(err.message) ? 'Revisa tu conexión e inténtalo de nuevo.' : err.message), 'error'); };
+  const showError = (err) => {
+    console.error(err);
+    const text = /fetch|network/i.test(err.message) ? 'Revisa tu conexión e inténtalo de nuevo.' : err.message;
+    const foot = dialog.open && dialog.querySelector('.pc-dlg-foot');
+    if (!foot) return showToast('No se pudo completar', esc(text), 'error');
+    // Con una ventana abierta el aviso quedaría detrás: se muestra dentro
+    let box = dialog.querySelector('.pd-error');
+    if (!box) { foot.insertAdjacentHTML('beforebegin', '<p class="pd-error" role="alert"></p>'); box = dialog.querySelector('.pd-error'); }
+    box.textContent = text;
+  };
   let busy = false;
   // Datos reales: llama la función, vuelve a leer todo y avisa. Devuelve false si falló.
   async function send(fn, args, title, text, after) {
@@ -364,11 +526,22 @@
   const ACTIONS = {
     menu: () => document.getElementById('app-layout-wrapper').classList.toggle('sidebar-open'),
     close: () => dialog.close(),
-    reset: () => { if (confirm('¿Restablecer los datos de ejemplo? Se borrará lo que cambiaste en este navegador.')) { db = D.reset(); filter = {}; go(isArea() ? 'solicitudes' : 'procesos'); } },
-    view: (e) => { db.view = e.dataset.k; D.save(db); go(isArea() ? 'solicitudes' : 'procesos'); },
+    reset: () => { if (confirm('¿Restablecer los datos de ejemplo? Se borrará lo que cambiaste en este navegador.')) { db = D.reset(); filter = {}; chat = newChat(); go(isArea() ? 'solicitudes' : 'procesos'); } },
+    view: (e) => { chat = newChat(); db.view = e.dataset.k; D.save(db); go(isArea() ? 'solicitudes' : 'procesos'); },
     filter: (e) => { filter[e.dataset.m] = e.dataset.k; render(); },
-    new: () => { if (draft && draft.sent) draft = null; go('solicitudes', 'nueva'); focusNew('#pc-need'); },
-    restart: () => { draft = null; render(); focusNew('#pc-need'); },
+    new: () => { if (dotOn()) return openDot(); if (draft && draft.sent) draft = null; go('solicitudes', 'nueva'); focusNew('#pc-need'); },
+    'dot-try': (e) => sayToDot(e.textContent),
+    'dot-new': () => { if (chat.draft && !confirm('¿Empezar otra conversación? Se descarta la solicitud que no has enviado.')) return; chat = newChat(); showDot(); },
+    'dot-retry': () => sayToDot(chat.messages.filter(m => m.role === 'user').pop().text, true),
+    'dot-form': () => { const m = chat.messages.filter(x => x.role === 'user').pop(); draft = D.readRequest(m.text); chat.failed = ''; render(); focusNew('.pc-new-head h1'); },
+    'dot-edit': (e) => openDot(`Quiero cambiar la solicitud #${e.dataset.id}: `),
+    'dot-change': () => sendChange(),
+    'change-yes': (e) => { const c = db.changes.find(x => x.id === e.dataset.id); if (c.kind === 'cambio' || confirm('¿Cancelar esta solicitud? El proceso termina y no se puede reabrir.')) resolveChange(c.id, true, null); },
+    'change-no': (e) => openForm('No aceptar la petición', 'El área verá tu explicación.', [['note', 'Por qué no se acepta', 'required maxlength="400"']], 'Responder', (d) => resolveChange(e.dataset.id, false, d.note)),
+    rules: () => openRules(),
+    'dot-link': () => openLink(),
+    'copy-link': (e) => navigator.clipboard.writeText(linkUrl()).then(() => { e.textContent = 'Copiado'; }, () => { e.textContent = 'No se pudo copiar'; }),
+    restart: () => { draft = null; if (dotOn()) return showDot(); render(); focusNew('#pc-need'); },
     rewrite: () => { draft = { text: draft.text }; render(); focusNew('#pc-need'); },
     try: (e) => { const box = app.querySelector('#pc-need'); box.value = e.textContent; box.focus(); },
     choose: (e) => { const p = byId(e.dataset.id); D.choose(db, p, +e.dataset.i); D.save(db); if (!isArea()) go('procesos', p.id); else render(); showToast('Opción elegida', p.stage === 'documentos' ? 'Se pidieron los documentos al proveedor.' : 'El proveedor ya tenía todo vigente. Pasa a aprobación.'); },
@@ -454,14 +627,24 @@
     const data = Object.fromEntries(new FormData(e.target));
     if (f === 'dialog') onForm(Object.fromEntries(Object.entries(data).map(([k, v]) => [k, v.trim()])));
     if (f === 'member') saveMember(e.target, data);
-    if (f === 'ask' && data.text.trim()) openRequest(data.text.trim());
+    if (f === 'ask' && data.text.trim()) { if (dotOn() && !draft) sayToDot(data.text.trim()); else openRequest(data.text.trim()); }
+    if (f === 'dot' && chat.typed.trim()) sayToDot(chat.typed.trim());
+    if (f === 'dot-send') sendFicha();
+    if (f === 'rules') saveRules(data.rules.trim());
+    if (f === 'link') saveLink(data);
     if (f === 'request') sendRequest();
   });
   // Lo escrito se conserva si la persona cambia de pantalla
   document.addEventListener('input', (e) => {
+    if (e.target.id === 'pc-say') { chat.typed = e.target.value; return; }
+    const at = e.target.dataset.ficha;
+    if (at !== undefined && chat.draft) { if (at === 'title') chat.draft.title = e.target.value; else chat.draft.fields[+at][1] = e.target.value; return; }
     const k = e.target.dataset.draft;
     if (k === undefined || !draft) return;
     if (k === 'title' || k === 'priority') draft[k] = e.target.value; else draft.fields[+k].value = e.target.value;
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.target.id === 'pc-say' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!chat.busy) e.target.form.requestSubmit(); }
   });
   window.addEventListener('popstate', render);
 
@@ -478,7 +661,7 @@
         throw err;
       });
       if (ctx && !ctx.role) { app.innerHTML = empty('Tu cuenta no tiene una empresa asociada', 'Pide a quien administra Dotacian en tu empresa que te agregue.'); return; }
-      if (ctx) { role = ctx.role; me = { name: ctx.name, area: ctx.area || 'Sin área' }; db = await store.load(); live = store; }
+      if (ctx) { role = ctx.role; me = { name: ctx.name, area: ctx.area || 'Sin área' }; db = await store.load(); live = store; if (db.dot) { const saved = await store.chat().catch(err => { console.warn('No se recuperó la conversación:', err); }); if (saved) Object.assign(chat, saved); } }
     }
     render();
   }

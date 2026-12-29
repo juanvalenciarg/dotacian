@@ -72,6 +72,7 @@ window.PortalData = (function () {
     return { text, category, title, fields, priority: '' };
   }
 
+  const questions = (category) => [...CATALOG[category].ask, ...ASK_ALWAYS, ['Pesa más', `¿Qué pesa más al elegir: ${PRIORITIES.join(', ').toLowerCase()}?`]];
   const detect = (text) => ['crm', 'evento', 'software', 'equipos'].find(k => CATALOG[k].re.test(text)) || 'servicio';
 
   const clause = (id, title, before, del, ins, after, by, status) => ({ id, title, before, del, ins, after, by, status });
@@ -109,7 +110,9 @@ window.PortalData = (function () {
       p.log = Object.keys(p.dates).map(s => ({ at: p.dates[s], text: text[s] }));
     });
     return {
-      view: 'compras', policy: { options: 3, chooser: 'compras' }, processes, providers,
+      view: 'compras', processes, providers,
+      policy: { options: 3, chooser: 'compras', rules: 'Las compras de más de $50,000 necesitan la aprobación de Finanzas.\nPide con al menos 15 días de anticipación. Los eventos, con 45 días.\nLos equipos de cómputo se compran con garantía mínima de un año.' },
+      changes: [{ id: 'c1', processId: 1043, kind: 'cambio', changes: [['Cantidad', '12']], reason: 'Entran dos personas más al equipo.', by: 'Carlos Ruiz', status: 'pendiente', response: '', at: iso(0) }],
       payments: [
         { id: 'p1', name: 'Licencias de diseño', provider: 'Estudio Norte', amount: 18400, date: iso(24), status: 'pendiente' },
         { id: 'p2', name: 'Soporte técnico', provider: 'Mantix', amount: 9200, date: iso(46), status: 'pendiente' },
@@ -122,7 +125,7 @@ window.PortalData = (function () {
   function load() {
     try {
       const saved = JSON.parse(localStorage.getItem(KEY));
-      if (saved && saved.processes && saved.providers && saved.payments) return saved;
+      if (saved && saved.processes && saved.providers && saved.payments) return Object.assign({ changes: [] }, saved);
     } catch (e) { /* datos dañados: se empieza de nuevo */ }
     return seed();
   }
@@ -146,7 +149,7 @@ window.PortalData = (function () {
       if (open.length && open.every(c => c.by === 'empresa')) return 'proveedor';
       return 'empresa';
     }
-    return p.stage === 'cerrado' ? null : 'empresa';
+    return ['cerrado', 'cancelado'].includes(p.stage) ? null : 'empresa';
   }
 
   function moveTo(p, stage, text) {
@@ -185,10 +188,20 @@ window.PortalData = (function () {
     v.docs = DOCS.map(name => ({ name, expires: null, status: 'solicitado' }));
   }
 
+  // Compras responde a un cambio o cancelación. Mismas reglas que purchase_resolve_change
+  const canChange = (p, kind) => !['cerrado', 'cancelado'].includes(p.stage) && (kind === 'cancelacion' || p.stage !== 'contrato');
+  function resolveChange(db, c, accept, note) {
+    const p = db.processes.find(x => x.id === c.processId);
+    Object.assign(c, { status: accept ? 'aceptada' : 'rechazada', response: note || '' });
+    if (accept && c.kind === 'cancelacion') return moveTo(p, 'cancelado', 'Se canceló la solicitud' + (c.reason ? `: ${c.reason}` : ''));
+    if (accept) c.changes.forEach(([k, v]) => { const row = p.brief.find(b => b[0].toLowerCase() === k.toLowerCase()); if (row) row[1] = v; else p.brief.push([k, v]); });
+    p.log.push({ at: new Date().toISOString(), text: accept ? `Compras aceptó el cambio. ${c.changes.map(x => x.join(': ')).join(' · ')}` : `Compras no aceptó ${c.kind === 'cambio' ? 'el cambio' : 'la cancelación'}: ${note}` });
+  }
+
   function close(db, p) {
     moveTo(p, 'cerrado', 'Las dos partes acordaron la versión final');
     if (p.monthly) db.payments.push({ id: 'p' + Date.now(), name: p.title, provider: db.providers.find(v => v.id === p.providerId).name, amount: p.amount, date: iso(30), status: 'pendiente' });
   }
 
-  return { KEY, DAY, STAGES, DOCS, CATALOG, PRIORITIES, readRequest, load, save, reset, docState, docOk, docsReady, turn, moveTo, syncDocs, choose, requestFormal, close, iso };
+  return { KEY, DAY, STAGES, DOCS, CATALOG, PRIORITIES, questions, readRequest, load, save, reset, docState, docOk, docsReady, turn, moveTo, syncDocs, choose, requestFormal, close, canChange, resolveChange, iso };
 })();

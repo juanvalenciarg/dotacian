@@ -10,6 +10,7 @@
     { "source": "/index.html", "destination": "/", "permanent": true }
   ],
   "rewrites": [
+    { "source": "/pedir/:empresa", "destination": "/pedir.html" },
     { "source": "/app", "destination": "/app/portal.html" },
     { "source": "/app/home", "destination": "/app/portal.html" },
     { "source": "/app/dashboard", "destination": "/app/portal.html" },
