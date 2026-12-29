@@ -579,8 +579,9 @@ ins { color: #15803D; background: #DCFCE7; border-radius: 4px; padding: 0 4px; t
 .light-top .header.scrolled { background: rgba(255, 255, 255, .94); border-color: var(--line); }
 
 .hc {
-  color: var(--text); padding-top: 132px;
+  color: var(--text); padding: 132px 0 56px;
   background:
+    linear-gradient(180deg, transparent 68%, #fff 96%),
     radial-gradient(420px 720px at 62% 12%, rgba(6, 182, 212, .20), transparent 70%),
     radial-gradient(420px 640px at 98% 18%, rgba(34, 211, 238, .26), transparent 70%),
     radial-gradient(520px 520px at 4% 62%, rgba(6, 182, 212, .13), transparent 70%),
@@ -636,10 +637,9 @@ ins { color: #15803D; background: #DCFCE7; border-radius: 4px; padding: 0 4px; t
 .hc-doc b { font-size: .84rem; white-space: nowrap; }
 .hc-ok { width: 28px; height: 28px; flex: none; border-radius: 50%; display: grid; place-items: center; background: #DCFCE7; color: #166534; }
 
-.hc .hero-steps { margin: 0 calc(50% - 50vw); padding: 44px max(24px, calc(50vw - 596px)) 56px; background: #fff; border-top: 1px solid var(--line); z-index: 2; }
-.hc .hero-steps h2, .hc .step span { color: var(--text-2); }
-.hc .step strong { color: var(--text); }
-.hc .step .ic { background: rgba(6, 182, 212, .12); color: var(--brand-deep); border-color: rgba(6, 182, 212, .25); }
+/* Los pasos: franja oscura sobre la que se apoya el celular; el fondo claro se desvanece hacia la sección siguiente */
+.hc .hero-steps { z-index: 2; margin: 0; padding: 36px 40px 40px; border: 0; border-radius: 28px; background: radial-gradient(520px 260px at 88% 0%, rgba(6, 182, 212, .30), transparent 70%), var(--ink); color: #fff; box-shadow: 0 -18px 40px -24px rgba(2, 8, 23, .35), var(--shadow-soft); }
+.hc + .section { padding-top: 48px; }
 
 @media (max-width: 1240px) { .hc-order, .hc-contract, .hc-doc { display: none; } .hc-left { left: 4%; } .hc-right { right: 4%; } }
 @media (min-width: 681px) and (max-width: 900px) { .hc-right span { left: auto; right: 8px; } .hc-photo span { font-size: .72rem; padding: 5px 10px; } }
@@ -655,6 +655,7 @@ ins { color: #15803D; background: #DCFCE7; border-radius: 4px; padding: 0 4px; t
   .hc-left { left: 6px; top: 6px; }
   .hc-right { right: 6px; top: 0; }
   .hc-photo span { bottom: auto; top: 8px; left: 8px; padding: 5px 10px; font-size: .74rem; }
-  .hc .hero-steps { padding-left: 16px; padding-right: 16px; }
+  .hc .hero-steps { padding: 28px 22px 30px; border-radius: 24px; }
+  .hc + .section { padding-top: 24px; }
 }
 @media (prefers-reduced-motion: reduce) { .hc-photo, .hc-card { animation: none; } }
