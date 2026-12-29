@@ -115,13 +115,12 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap"
     rel="stylesheet">
   <link rel="preconnect" href="https://images.unsplash.com">
-  <link rel="preload" as="image"
-    href="https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?w=900&q=75&auto=format&fit=crop">
+  <link rel="preload" as="image" href="https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?w=440&h=560&q=75&auto=format&fit=crop&crop=faces">
 
-  <link rel="stylesheet" href="/assets/css/landing.css?v=5">
+  <link rel="stylesheet" href="/assets/css/landing.css?v=6">
 </head>
 
-<body>
+<body class="light-top">
 
   <!-- Header -->
   <header class="header" id="site-header">
@@ -144,70 +143,49 @@
   </header>
 
   <!-- Hero -->
-  <section class="hero" id="inicio">
+  <section class="hero hc" id="inicio">
     <div class="container">
-      <div class="hero-grid">
-        <div class="hero-copy">
-          <div class="hero-badge">
-            <div class="icons" aria-hidden="true">
-              <i><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></i>
-              <i><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg></i>
-              <i><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></i>
-            </div>
-            <span>Compras entre empresas</span>
-          </div>
-          <h1>Comprar no debería ser <em class="grad-text">complejo</em><span class="bdot">.</span></h1>
-          <p class="hero-sub">Lo simplificamos con Dotacian. Solicitudes, documentos, aprobaciones y contratos en un solo proceso, compartido entre la empresa que compra y la que vende.</p>
-          <div class="hero-actions">
-            <a href="#agendar-demo" class="btn-pill">Agenda tu demo
-              <span class="arrow"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 5l7 7-7 7"/></svg></span>
-            </a>
-            <a href="#como-funciona" class="btn-link">Conoce cómo funciona
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-            </a>
-          </div>
+      <div class="hc-copy">
+        <h1>Comprar no debería ser <em>complejo</em><span class="bdot">.</span></h1>
+        <p class="hero-sub">Lo simplificamos con Dotacian. Solicitudes, documentos, aprobaciones y contratos en un solo proceso, compartido entre la empresa que compra y la que vende.</p>
+        <div class="hero-actions">
+          <a href="#agendar-demo" class="btn-pill">Agenda tu demo
+            <span class="arrow"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 5l7 7-7 7"/></svg></span>
+          </a>
+          <a href="#como-funciona" class="hc-btn">Conoce cómo funciona</a>
+        </div>
+      </div>
+
+      <div class="hc-stage" role="img"
+        aria-label="Una persona de Ventas pide 10 computadores desde el celular y la responsable de Compras recibe opciones, documentos y cambios del contrato">
+        <!-- Fotos de stock (Unsplash). Reemplazar por fotos propias en assets/images/ -->
+        <div class="hc-photo hc-left" aria-hidden="true"><img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=440&h=560&q=75&auto=format&fit=crop&crop=faces" alt="" width="220" height="280"><span><i></i>Ventas pide</span></div>
+        <div class="hc-photo hc-right" aria-hidden="true"><img src="https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?w=440&h=560&q=75&auto=format&fit=crop&crop=faces" alt="" width="220" height="280"><span><i class="b"></i>Compras decide</span></div>
+
+        <div class="hc-card hc-order" aria-hidden="true">
+          <span class="hc-tag"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg>Solicitudes</span>
+          <small>#1042 · Finanzas</small><b>Software de nómina</b>
+          <div class="hc-bar"><i></i></div><small>En aprobación · paso 3 de 4</small>
+        </div>
+        <div class="hc-card hc-doc" aria-hidden="true">
+          <span class="hc-ok"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></span><div><b>Documentos al día</b><small>Proveedor listo</small></div>
+        </div>
+        <div class="hc-card hc-contract" aria-hidden="true">
+          <span class="hc-tag ink"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Contratos</span>
+          <b>Contrato · versión 3</b>
+          <div class="chg"><span>Plazo de pago</span><span><del>45</del> <ins>30 días</ins></span></div>
+          <div class="chg"><span>Renovación</span><span><del>15</del> <ins>60 días</ins></span></div>
+          <p><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>2 cambios acordados</p>
         </div>
 
-        <div class="hero-visual" role="img"
-          aria-label="Responsable de compras rodeada de tarjetas de Dotacian: solicitud en aprobación, opciones comparadas por la IA, documento pendiente y cambios de un contrato">
-          <div class="orbit o1" aria-hidden="true"></div>
-          <div class="orbit o2" aria-hidden="true"></div>
-          <div class="hero-photo">
-            <!-- Foto de stock (Unsplash). Reemplazar por foto propia en assets/images/ -->
-            <img src="https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?w=900&q=75&auto=format&fit=crop"
-              alt="" width="380" height="560">
-          </div>
-
-          <div class="fcard fc-order" aria-hidden="true">
-            <span class="fc-ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></span>
-            <div style="flex:1">
-              <small>Solicitud #1042 · Finanzas</small>
-              <b>Software de nómina</b>
-              <div class="bar"><i></i></div>
-              <small style="margin-top:6px">En aprobación · paso 3 de 4</small>
-            </div>
-          </div>
-
-          <div class="fcard fc-ai" aria-hidden="true">
-            <span class="ai-tag"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.9 5.8L20 10l-6.1 2.2L12 18l-1.9-5.8L4 10l6.1-2.2z"/></svg>Dotacian AI</span>
-            <small>Opciones para tu solicitud</small>
-            <div class="size"><b>3</b><span class="conf">cumplen lo que pediste</span></div>
-            <small>Con los mismos criterios</small>
-          </div>
-
-          <div class="fcard fc-alert" aria-hidden="true">
-            <span class="dot"></span>
-            <div><strong>Falta 1 documento</strong><span>Le toca al proveedor</span></div>
-          </div>
-
-          <div class="fcard fc-spend" aria-hidden="true">
-            <div style="display:flex;justify-content:space-between;align-items:center">
-              <b>Contrato · versión 3</b><small>2 cambios</small>
-            </div>
-            <div class="chg"><span>Plazo de pago</span><span><del>45</del> <ins>30 días</ins></span></div>
-            <div class="chg"><span>Aviso de renovación</span><span><del>15</del> <ins>60 días</ins></span></div>
-          </div>
-        </div>
+        <div class="hc-phone" aria-hidden="true"><div class="hc-screen">
+          <div class="hc-status"><span>9:41</span><i></i><span></span></div>
+          <h2>¿Qué necesitas comprar?</h2>
+          <p class="hc-say">10 computadores para mi equipo de ventas, para el 15 de enero</p>
+          <div class="hc-brief"><div class="hc-row"><b>Tu solicitud</b><span>3 opciones</span></div>
+            <dl><div><dt>Cantidad</dt><dd>10</dd></div><div><dt>Fecha límite</dt><dd>15 de enero</dd></div></dl></div>
+          <div class="hc-brief"><div class="hc-row"><b>Compra directa</b><span class="n">Cumple todo</span></div></div>
+        </div></div>
       </div>
 
       <div class="hero-steps">
