@@ -10,7 +10,7 @@
   let role = 'compras';   // perfil: compras | aprobador | area
   let me = { name: 'Tú', area: 'Ventas' };
   let filter = {};        // filtro activo por módulo
-  let chat = null;        // conversación en curso con el agente
+  let draft = null;       // solicitud que se está escribiendo: { text, category, title, fields, priority } o { sent: número }
 
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const money = (n) => '$' + Number(n || 0).toLocaleString('es-MX', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
@@ -26,6 +26,7 @@
   const stageName = (s) => D.STAGES.find(x => x[0] === s)[1];
   const isArea = () => db.view === 'area';
   const active = () => db.processes.filter(p => p.stage !== 'cerrado');
+  const hasOptions = (p) => !live || p.options.length > 0; // en el ejemplo las opciones ya vienen dadas
   const openClauses = (p) => p.clauses.filter(c => c.status === 'abierta');
 
   const I = {
@@ -72,7 +73,10 @@
     active().filter(p => p.stage === 'aprobacion').slice(0, 1).forEach(p => out.push(['Aprobaciones', `<b>${esc(p.title)}</b> espera una decisión desde hace ${ago(p.dates.aprobacion).toLowerCase()}.`, link('aprobaciones', '', 'Revisar')]));
     db.providers.forEach(v => v.docs.filter(d => D.docState(d) === 'vencido').slice(0, 1).forEach(d => out.push(['Documentos', `<b>${esc(d.name)}</b> de ${esc(v.name)} está vencido.`, link('documentos', '', 'Solicitar actualización')])));
     active().filter(p => p.stage === 'contrato' && openClauses(p).length).slice(0, 1).forEach(p => out.push(['Contratos', `${openClauses(p).length === 1 ? 'Queda <b>1 cláusula</b>' : `Quedan <b>${openClauses(p).length} cláusulas</b>`} por acordar en ${esc(p.title)}.`, link('contratos', p.id, 'Ver cambios')]));
-    const pend = active().filter(p => p.stage === 'solicitud').length;
+    const asked = active().filter(p => p.stage === 'solicitud');
+    const pend = asked.filter(hasOptions).length;
+    const bare = asked.length - pend;
+    if (bare) out.push(['Solicitudes', `${bare === 1 ? '<b>1 solicitud</b> espera' : `<b>${bare} solicitudes</b> esperan`} opciones de proveedores.`, link('solicitudes', '', 'Agregar opciones')]);
     if (pend) out.push(['Solicitudes', `${pend === 1 ? '<b>1 solicitud</b> está lista' : `<b>${pend} solicitudes</b> están listas`} para elegir opción.`, link('solicitudes', '', 'Comparar opciones')]);
     return out;
   }
@@ -124,7 +128,7 @@
       </aside></div>`;
   }
 
-  const briefHtml = (brief) => `<dl class="pc-brief">${brief.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
+  const briefHtml = (brief) => `<dl class="pc-brief">${brief.map(([k, v]) => `<div${String(v).length > 60 ? ' class="wide"' : ''}><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
 
   const logHtml = (log) => [...log].reverse().map(l => `<li><time>${date(l.at)}</time><span>${esc(l.text)}${l.by ? ` <small>${esc(l.by)}</small>` : ''}</span></li>`).join('');
   async function loadLog(p) {
@@ -156,19 +160,20 @@
 
   // ── Solicitudes ──
   function vSolicitudes(id) {
+    if (id === 'nueva') return vNueva();
     const p = id && byId(id);
     if (p) return vOpciones(p);
     const base = isArea() ? db.processes.filter(x => x.area === me.area) : db.processes;
     const pend = base.filter(x => x.stage === 'solicitud');
     const f = filter.solicitudes || 'todos';
     const shown = [...(f === 'pendientes' ? pend : f === 'curso' ? base.filter(x => x.stage !== 'solicitud') : base)].sort((a, b) => b.id - a.id);
-    const rows = shown.map(x => `<tr><td>${link('solicitudes', x.id, `<b>${esc(x.title)}</b>`)}<small>#${x.id}</small></td><td>${esc(x.area)}<small>${esc(x.by)}</small></td><td>${date(x.dates.solicitud)}</td><td>${x.stage === 'solicitud' ? chip('warn', 'Por elegir') : x.stage === 'cerrado' ? chip('ok', 'Contratada') : chip('info', 'En ' + stageName(x.stage).toLowerCase())}</td></tr>`).join('');
+    const rows = shown.map(x => `<tr><td>${link('solicitudes', x.id, `<b>${esc(x.title)}</b>`)}<small>#${x.id}</small></td><td>${esc(x.area)}<small>${esc(x.by)}</small></td><td>${date(x.dates.solicitud)}</td><td>${x.stage === 'solicitud' ? (hasOptions(x) ? chip('warn', 'Por elegir') : chip('info', 'Buscando opciones')) : x.stage === 'cerrado' ? chip('ok', 'Contratada') : chip('info', 'En ' + stageName(x.stage).toLowerCase())}</td></tr>`).join('');
     const policy = !canBuy() || isArea() ? '' : `<section class="pc-card pc-policy"><div><h2>Política de compras</h2><p class="pc-muted">Define qué recibe cada solicitud y quién decide.</p></div>
         <label>Opciones por solicitud<select data-set="options">${[3, 4, 5].map(n => `<option ${db.policy.options === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
         <label>Quién elige<select data-set="chooser"><option value="compras" ${db.policy.chooser === 'compras' ? 'selected' : ''}>Compras</option><option value="area" ${db.policy.chooser === 'area' ? 'selected' : ''}>El área que pide</option></select></label>${live ? btn('team', 'Perfiles del equipo') : ''}</section>`;
-    return head(isArea() ? 'Mis solicitudes' : 'Solicitudes', isArea() ? `${me.area === 'Sin área' ? '' : `Área de ${esc(me.area)}. `}Escribe lo que necesitas y el agente arma la ficha.` : `Lo que piden las áreas · ${plural(pend.length, 'por elegir', 'por elegir')}`, btn('new', '+ Nueva solicitud', 'primary')) + policy +
+    return head(isArea() ? 'Mis solicitudes' : 'Solicitudes', isArea() ? `${me.area === 'Sin área' ? '' : `Área de ${esc(me.area)}. `}Escribe lo que necesitas y sigue aquí cada compra.` : `Lo que piden las áreas · ${plural(pend.length, 'por elegir', 'por elegir')}`, isArea() ? '' : btn('new', '+ Nueva solicitud', 'primary')) + (isArea() ? `<section class="pc-card pc-ask-card">${askBox()}</section>` : policy) +
       filters('solicitudes', [['todos', 'Todas', base.length], ['pendientes', 'Por elegir', pend.length], ['curso', 'En proceso', base.length - pend.length]]) +
-      (rows ? table(['Solicitud', 'Área', 'Fecha', 'Estado'], rows) : empty('Aún no hay solicitudes aquí', 'Cuéntale al agente qué necesitas comprar.', btn('new', 'Nueva solicitud', 'primary')));
+      (rows ? table(['Solicitud', 'Área', 'Fecha', 'Estado'], rows) : empty('Aún no hay solicitudes aquí', 'Aquí verás el avance de cada compra que pidas.', isArea() ? '' : btn('new', 'Nueva solicitud', 'primary')));
   }
 
   function vOpciones(p) {
@@ -189,47 +194,47 @@
       `<div class="pc-req"><section class="pc-card"><h2>Ficha</h2>${briefHtml(p.brief)}</section>${body}</div>`;
   }
 
-  // ── Agente: preguntas según lo que se pide ──
-  function startChat() {
-    chat = { msgs: [{ who: 'ag', text: 'Cuéntame qué necesitas comprar, con tus palabras.' }], step: -1, ask: [], brief: [], title: '', category: '' };
-    drawChat();
-    if (!dialog.open) dialog.showModal();
-    focusChat();
-  }
-  function answerChat(text) {
-    chat.msgs.push({ who: 'me', text });
-    if (chat.step === -1) {
-      chat.title = text.replace(/^(hola[,.]?\s*)?(necesit(o|amos)|quier(o|e)|queremos|me gustar[ií]a)\s+(comprar\s+|contratar\s+)?/i, '').replace(/[.\s]+$/, '');
-      chat.title = (chat.title.charAt(0).toUpperCase() + chat.title.slice(1)).slice(0, 70) || 'Nueva solicitud';
-      chat.category = D.detect(text);
-      chat.ask = [...D.CATALOG[chat.category].ask];
-      // No se pregunta lo que ya dijo
-      const qty = text.match(/\b(\d{1,5})\b/);
-      if (qty) chat.brief.push(['Cantidad', qty[1]]);
-      const when = text.match(/\b(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)\b/i);
-      if (when) chat.brief.push(['Fecha límite', when[1].charAt(0).toUpperCase() + when[1].slice(1).toLowerCase()]);
-      else chat.ask.push(['Fecha límite', '¿Para cuándo lo necesitas?']);
-      chat.ask.push(['Presupuesto', '¿Tienes un presupuesto aproximado? Si no, escribe “no sé”.']);
-    } else {
-      const unknown = /^(no s[eé]|no lo s[eé]|ni idea|no|por definir|por confirmar)\.?$/i.test(text.trim());
-      chat.brief.push([chat.ask[chat.step][0], unknown ? 'Por confirmar' : text]);
+  // ── Nueva solicitud: escribir, revisar la ficha y enviar ──
+  const TRIES = ['10 computadores para mi equipo de ventas', 'Un software de RH', 'Contratar un CRM', 'Una agencia para un evento en Cancún en enero'];
+  const askBox = () => `<form class="pc-ask-box" data-form="ask">
+      <label for="pc-need">¿Qué necesitas comprar?</label>
+      <textarea id="pc-need" name="text" rows="3" maxlength="1000" required placeholder="Escríbelo con tus palabras. Ej.: necesito 10 computadores para mi equipo de ventas, para enero.">${esc((draft && draft.text) || '')}</textarea>
+      <div class="pc-tries">${TRIES.map(t => `<button type="button" data-act="try">${t}</button>`).join('')}</div>
+      <button class="pc-btn primary big">Continuar</button></form>`;
+  const newHead = (title, text) => `<header class="pc-new-head"><p>${esc(me.name === 'Tú' ? 'Nueva solicitud' : `Hola, ${me.name}`)}</p><h1>${title}</h1><span>${text}</span></header>`;
+
+  function vNueva() {
+    const back = `<p class="pc-back">${link('solicitudes', '', isArea() ? 'Mis solicitudes' : 'Solicitudes')}</p>`;
+    if (draft && draft.sent) {
+      const area = db.policy.chooser === 'area';
+      const steps = canBuy() && !isArea() ? ['Agrega las opciones de proveedores.', area ? 'El área que pide elige una.' : 'Elige la mejor para iniciar la compra.']
+        : [`Compras busca hasta ${db.policy.options} opciones.`, area ? 'Las verás en tu solicitud y eliges una.' : 'Las verás en tu solicitud y Compras elige una.'];
+      return back + `<div class="pc-new">${newHead('Solicitud enviada', `Quedó registrada con el número ${esc(draft.sent)}.`)}
+        <div class="pc-new-body"><h2 class="pc-h2">Qué sigue</h2><ol class="pc-after">${steps.map(t => `<li>${t}</li>`).join('')}</ol>
+          <div class="pc-new-foot">${btn('restart', 'Hacer otra solicitud')}<a class="pc-btn primary big" href="${url('solicitudes', draft.sent)}" data-go="solicitudes" data-id="${esc(draft.sent)}">Ver mi solicitud</a></div></div></div>`;
     }
-    chat.step++;
-    if (chat.step < chat.ask.length) chat.msgs.push({ who: 'ag', text: chat.ask[chat.step][1] });
-    else chat.msgs.push({ who: 'ag', text: 'Listo. Esta es la ficha que recibirá compras. Revísala antes de enviarla.' });
-    drawChat();
-    focusChat();
+    if (!draft || !draft.fields) return back + `<div class="pc-new">${newHead('Pide lo que necesitas', 'Compras recibe tu solicitud ya organizada.')}<div class="pc-new-body">${askBox()}</div></div>`;
+    return back + `<div class="pc-new">${newHead('Revisa tu solicitud', 'Completa lo que sepas. Lo que dejes vacío le llega a compras como “Por confirmar”.')}
+      <form class="pc-new-body pc-form" data-form="request">
+        <blockquote class="pc-quote"><p>${esc(draft.text)}</p><button type="button" data-act="rewrite">Cambiar</button></blockquote>
+        <label>Título<input name="title" data-draft="title" maxlength="120" required value="${esc(draft.title)}"></label>
+        ${draft.fields.map((f, i) => `<label>${f.question}<input name="f${i}" data-draft="${i}" maxlength="300" autocomplete="off" value="${esc(f.value)}"></label>`).join('')}
+        <fieldset class="pc-pick"><legend>¿Qué pesa más al elegir?</legend>${D.PRIORITIES.map(p => `<label><input type="radio" name="priority" data-draft="priority" value="${p}" ${draft.priority === p ? 'checked' : ''}><span>${p}</span></label>`).join('')}</fieldset>
+        <button class="pc-btn primary big">Enviar a compras</button>
+      </form></div>`;
   }
-  function focusChat() { const i = dialog.querySelector('input, .pc-btn.primary'); if (i) i.focus(); const m = dialog.querySelector('.pc-msgs'); if (m) m.scrollTop = m.scrollHeight; }
-  function drawChat() {
-    const done = chat.step >= 0 && chat.step >= chat.ask.length;
-    const tries = ['10 computadores para mi equipo de ventas', 'Un software de RH', 'Contratar un CRM', 'Una agencia para un evento en Cancún en enero'];
-    dialog.innerHTML = `<div class="pc-dlg-head"><h2 id="pc-dialog-title">Nueva solicitud</h2><button type="button" class="pc-x" data-act="close" aria-label="Cerrar">✕</button></div>
-      <div class="pc-msgs" aria-live="polite">${chat.msgs.map(m => `<p class="pc-msg ${m.who}">${esc(m.text)}</p>`).join('')}
-        ${chat.step === -1 ? `<div class="pc-tries">${tries.map(t => `<button type="button" data-act="try">${t}</button>`).join('')}</div>` : ''}
-        ${done ? `<section class="pc-card"><h3>${esc(chat.title)}</h3>${briefHtml(chat.brief)}</section>` : ''}</div>
-      ${done ? `<div class="pc-dlg-foot">${btn('new', 'Empezar de nuevo')}${btn('send-request', 'Enviar a compras', 'primary')}</div>`
-        : `<form class="pc-compose" data-form="chat"><label class="pc-sr" for="pc-chat">Tu respuesta</label><input id="pc-chat" name="text" maxlength="300" autocomplete="off" placeholder="Escribe aquí" required><button class="pc-btn primary">Enviar</button></form>`}`;
+  function openRequest(text) { draft = D.readRequest(text); go('solicitudes', 'nueva'); focusNew('.pc-new-head h1'); }
+  function focusNew(sel) { const el = app.querySelector(sel); if (!el) return; if (el.tagName === 'H1') el.tabIndex = -1; el.focus({ preventScroll: true }); }
+  const draftBrief = () => [...draft.fields.map(f => [f.key, f.value.trim() || 'Por confirmar']), ['Pesa más', draft.priority || 'Por confirmar'], ['Pedido original', draft.text]];
+  function sendRequest() {
+    const title = draft.title.trim();
+    if (!title) return;
+    const done = (n) => { draft = { sent: n }; render(); window.scrollTo(0, 0); focusNew('.pc-new-head h1'); };
+    if (live) return send('create_request', { p_company: live.companyId, p_title: title, p_category: draft.category, p_brief: draftBrief() }, 'Solicitud enviada', 'Compras ya puede ver la ficha.', done);
+    const id = Math.max(1000, ...db.processes.map(p => p.id)) + 1;
+    const now = new Date().toISOString();
+    db.processes.push({ id, title, area: isArea() ? me.area : 'Compras', by: me.name, category: draft.category, stage: 'solicitud', providerId: null, amount: 0, monthly: false, clauses: [], brief: draftBrief(), dates: { solicitud: now }, log: [{ at: now, text: `${me.name} creó la solicitud` }] });
+    D.save(db); done(id);
   }
 
   // ── Proveedores ──
@@ -362,15 +367,10 @@
     reset: () => { if (confirm('¿Restablecer los datos de ejemplo? Se borrará lo que cambiaste en este navegador.')) { db = D.reset(); filter = {}; go(isArea() ? 'solicitudes' : 'procesos'); } },
     view: (e) => { db.view = e.dataset.k; D.save(db); go(isArea() ? 'solicitudes' : 'procesos'); },
     filter: (e) => { filter[e.dataset.m] = e.dataset.k; render(); },
-    new: startChat,
-    try: (e) => answerChat(e.textContent),
-    'send-request': () => {
-      const id = Math.max(1000, ...db.processes.map(p => p.id)) + 1;
-      const now = new Date().toISOString();
-      db.processes.push({ id, title: chat.title, area: isArea() ? me.area : 'Compras', by: me.name, category: chat.category, stage: 'solicitud', providerId: null, amount: 0, monthly: false, clauses: [], brief: chat.brief, dates: { solicitud: now }, log: [{ at: now, text: `${me.name} creó la solicitud con el agente` }] });
-      dialog.close(); D.save(db); go('solicitudes', id);
-      showToast('Solicitud enviada', 'Compras ya puede ver la ficha y las opciones.');
-    },
+    new: () => { if (draft && draft.sent) draft = null; go('solicitudes', 'nueva'); focusNew('#pc-need'); },
+    restart: () => { draft = null; render(); focusNew('#pc-need'); },
+    rewrite: () => { draft = { text: draft.text }; render(); focusNew('#pc-need'); },
+    try: (e) => { const box = app.querySelector('#pc-need'); box.value = e.textContent; box.focus(); },
     choose: (e) => { const p = byId(e.dataset.id); D.choose(db, p, +e.dataset.i); D.save(db); if (!isArea()) go('procesos', p.id); else render(); showToast('Opción elegida', p.stage === 'documentos' ? 'Se pidieron los documentos al proveedor.' : 'El proveedor ya tenía todo vigente. Pasa a aprobación.'); },
     contact: (e) => { const p = byId(e.dataset.id); const n = D.CATALOG[p.category].options[+e.dataset.i][0]; p.log.push({ at: new Date().toISOString(), text: `Se registró una petición de información o demo a ${n}` }); commit('Petición registrada', `En este ejemplo no se envía ningún mensaje a ${n}.`); },
     'new-provider': () => openForm('Agregar proveedor', 'Solo lo básico. Los datos legales y fiscales se piden después.', [['name', 'Empresa', 'required maxlength="80"'], ['category', 'Qué vende', 'required maxlength="60"'], ['contact', 'Contacto', 'required maxlength="80"'], ['email', 'Correo', 'type="email" required maxlength="120"']], 'Agregar proveedor', (d) => {
@@ -395,7 +395,6 @@
   // Mismas acciones con datos reales; las que no están aquí sirven para los dos casos
   const doc = (e) => provider(e.dataset.id).docs[+e.dataset.i];
   const LIVE = {
-    'send-request': () => send('create_request', { p_company: live.companyId, p_title: chat.title, p_category: chat.category, p_brief: chat.brief }, 'Solicitud enviada', isArea() ? 'Compras ya puede ver la ficha.' : 'Ya puedes agregar las opciones.', (n) => go('solicitudes', n)),
     'new-option': (e) => { const p = byId(e.dataset.id); openForm('Agregar opción', p.title, [['name', 'Proveedor', 'required maxlength="80"'], ['why', 'Por qué es buena opción', 'required maxlength="160"'], ['amount', 'Precio', MONEY], ['monthly', 'Forma de pago', MONTHLY]], 'Agregar opción', (d) => send('add_option', { p_process: p.uuid, p_provider: d.name, p_detail: d.why, p_amount: Number(d.amount), p_monthly: d.monthly === 'si' }, 'Opción agregada', 'Ya aparece en la solicitud.')); },
     'drop-option': (e) => send('remove_option', { p_option: e.dataset.i }, 'Opción quitada', 'Puedes agregar otra.'),
     choose: (e) => send('choose', { p_option: e.dataset.i }, 'Opción elegida', (stage) => stage === 'aprobacion' ? 'El proveedor ya tenía todo vigente. Pasa a aprobación.' : 'Sigue reunir los documentos del proveedor.', () => isArea() ? render() : go('procesos', e.dataset.id)),
@@ -455,7 +454,14 @@
     const data = Object.fromEntries(new FormData(e.target));
     if (f === 'dialog') onForm(Object.fromEntries(Object.entries(data).map(([k, v]) => [k, v.trim()])));
     if (f === 'member') saveMember(e.target, data);
-    if (f === 'chat' && data.text.trim()) answerChat(data.text.trim());
+    if (f === 'ask' && data.text.trim()) openRequest(data.text.trim());
+    if (f === 'request') sendRequest();
+  });
+  // Lo escrito se conserva si la persona cambia de pantalla
+  document.addEventListener('input', (e) => {
+    const k = e.target.dataset.draft;
+    if (k === undefined || !draft) return;
+    if (k === 'title' || k === 'priority') draft[k] = e.target.value; else draft.fields[+k].value = e.target.value;
   });
   window.addEventListener('popstate', render);
 

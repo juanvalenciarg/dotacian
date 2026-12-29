@@ -16,26 +16,26 @@ window.PortalData = (function () {
   ];
   const DOCS = ['Registro fiscal', 'Registro de la empresa', 'Certificado bancario', 'Póliza de seguro'];
 
-  // Qué pregunta el agente según lo que el área necesita
+  // Qué pregunta la solicitud según lo que el área necesita: [nombre en la ficha, pregunta]
   const CATALOG = {
     equipos: {
       label: 'Equipos', re: /comput|laptop|port[aá]til|celular|monitor|impresora|tablet|equipos?\b/i,
-      ask: [['Tipo', '¿Qué tipo de equipo prefieres? ¿Lo usarán fuera de la oficina?'], ['Uso', '¿Qué programas o tareas van a realizar?']],
+      ask: [['Cantidad', '¿Cuántos necesitas?'], ['Tipo', '¿Qué tipo de equipo prefieres? ¿Lo usarán fuera de la oficina?'], ['Uso', '¿Qué programas o tareas van a realizar?'], ['Lugar', '¿En qué ciudad y país se entregan?']],
       options: [['TecnoRed', 'Compra directa, entrega inmediata', 168000], ['Rentek', 'Renta a 36 meses con reemplazo', 6400, true], ['Segunda Línea', 'Equipos reacondicionados, menor costo', 97000], ['Ofimax Pro', 'Incluye instalación en sitio', 181000], ['NubeTec', 'Renta flexible sin plazo mínimo', 7900, true]],
     },
     crm: {
       label: 'CRM', re: /\bcrm\b/i,
-      ask: [['Situación actual', '¿Qué usan hoy para llevar los clientes?'], ['Conexiones', '¿Con qué herramientas debe conectarse?']],
+      ask: [['Situación actual', '¿Qué usan hoy para llevar los clientes?'], ['Conexiones', '¿Con qué herramientas debe conectarse?'], ['Usuarios', '¿Cuántas personas lo van a usar?'], ['Países', '¿En qué países lo van a usar?']],
       options: [['Ventia', 'Conecta correo, WhatsApp y facturación', 21000, true], ['ClienteUno', 'El más fácil de adoptar', 16500, true], ['Embudo', 'Menor costo por usuario', 11000, true], ['Relaciona', 'Reportes avanzados para gerencia', 26000, true], ['Trato', 'Implementación en dos semanas', 18200, true]],
     },
     software: {
       label: 'Software', re: /software|sistema|plataforma|licencia|n[oó]mina|\brh\b|app\b|aplicaci[oó]n/i,
-      ask: [['Necesidad principal', '¿Qué quieres resolver primero con esta herramienta?'], ['Países', '¿En qué países la van a usar?']],
+      ask: [['Necesidad principal', '¿Qué quieres resolver primero con esta herramienta?'], ['Usuarios', '¿Cuántas personas la van a usar?'], ['Países', '¿En qué países la van a usar?']],
       options: [['Planta Digital', 'Cubre México y Colombia', 18400, true], ['Suma RH', 'Implementación más corta', 14900, true], ['Personas+', 'Soporte local por teléfono', 16800, true], ['Integra', 'Se conecta con tu contabilidad', 22500, true], ['Básico', 'Solo lo esencial, menor costo', 8700, true]],
     },
     evento: {
       label: 'Eventos', re: /evento|convenci[oó]n|congreso|feria|lanzamiento/i,
-      ask: [['Tipo de evento', '¿Qué tipo de evento es y cuántas personas asistirán?'], ['Alcance', '¿Qué debe resolver la agencia: hotel, traslados, producción?']],
+      ask: [['Tipo de evento', '¿Qué tipo de evento es y cuántas personas asistirán?'], ['Alcance', '¿Qué debe resolver la agencia: hotel, traslados, producción?'], ['Lugar', '¿En qué ciudad y país será?']],
       options: [['Caribe Eventos', 'Resuelve todo el alcance', 940000], ['Marea Producciones', 'Equipo propio en el destino', 870000], ['Escena', 'Producción destacada, sin hotel', 610000], ['Punto Central', 'Experiencia en convenciones de ventas', 1020000], ['Rumbo', 'Tarifas negociadas con hoteles', 795000]],
     },
     servicio: {
@@ -44,6 +44,33 @@ window.PortalData = (function () {
       options: [['Grupo Norte', 'Cubre todo el alcance', 120000], ['Servia', 'Disponibilidad inmediata', 134000], ['Aliado', 'Menor costo, plazo más largo', 89000], ['Ágora', 'Equipo certificado', 147000], ['Práctico', 'Pago contra entrega', 111000]],
     },
   };
+
+  // Lo que se pregunta siempre
+  const ASK_ALWAYS = [
+    ['Indispensable', '¿Qué no puede faltar?'],
+    ['Fecha límite', '¿Para cuándo lo necesitas?'],
+    ['Presupuesto', '¿Tienes un presupuesto aproximado?'],
+  ];
+  const PRIORITIES = ['Precio', 'Calidad', 'Entrega rápida', 'Buen soporte'];
+
+  // Lee lo que la persona escribió para no volver a preguntarlo
+  const MONTHS = 'enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre';
+  function readRequest(text) {
+    const category = detect(text);
+    const known = {};
+    let rest = text;
+    const take = (re) => { const m = rest.match(re); if (m) rest = rest.replace(m[0], ' '); return m && m[0].trim(); };
+    known.Presupuesto = take(/\$\s?\d[\d.,]*\d|\$\s?\d/);
+    known['Fecha límite'] = take(new RegExp(`(\\b\\d{1,2} de )?\\b(${MONTHS})\\b`, 'i'));
+    take(/\b\d+\s+(d[ií]as?|semanas?|mes(es)?|años?)\b/i); // un plazo no es una cantidad
+    const n = rest.match(/\b(?!20\d\d\b)\d{1,5}\b/);
+    known.Cantidad = known.Usuarios = n && n[0];
+    let title = text.split(/[.;\n]/)[0].replace(/^\s*(hola[,!]?\s*)?((necesit(o|amos)|quier(o|e)|queremos|me gustar[ií]a)\s+)?((comprar|contratar)\s+)?/i, '').trim();
+    if (title.length > 70) title = title.slice(0, 70).replace(/\s+\S*$/, '');
+    title = title ? title.charAt(0).toUpperCase() + title.slice(1) : 'Nueva solicitud';
+    const fields = [...CATALOG[category].ask, ...ASK_ALWAYS].map(([key, question]) => ({ key, question, value: known[key] || '' }));
+    return { text, category, title, fields, priority: '' };
+  }
 
   const detect = (text) => ['crm', 'evento', 'software', 'equipos'].find(k => CATALOG[k].re.test(text)) || 'servicio';
 
@@ -163,5 +190,5 @@ window.PortalData = (function () {
     if (p.monthly) db.payments.push({ id: 'p' + Date.now(), name: p.title, provider: db.providers.find(v => v.id === p.providerId).name, amount: p.amount, date: iso(30), status: 'pendiente' });
   }
 
-  return { KEY, DAY, STAGES, DOCS, CATALOG, detect, load, save, reset, docState, docOk, docsReady, turn, moveTo, syncDocs, choose, requestFormal, close, iso };
+  return { KEY, DAY, STAGES, DOCS, CATALOG, PRIORITIES, readRequest, load, save, reset, docState, docOk, docsReady, turn, moveTo, syncDocs, choose, requestFormal, close, iso };
 })();
