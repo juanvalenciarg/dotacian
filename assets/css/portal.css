@@ -339,6 +339,12 @@
 .pv-fields { grid-template-columns: 1fr 1fr; }
 .pv-fields small { font-weight: 400; }
 .pv-foot { display: flex; justify-content: flex-end; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+.pv-main .pc-new-head .pc-btn { margin-top: 18px; }
+.pv-track { margin-top: 20px; display: grid; gap: 14px; }
+.pv-track h2 { margin: 0; font-size: 1.15rem; outline: 0; }
+.pv-track .pc-steps + h2 { padding-top: 18px; border-top: 1px solid var(--wt-line); }
+.pv-track-steps { margin: 0; }
+@media (min-width: 700px) { .pv-track-steps { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); } }
 .pv-diff { display: block; color: #92400E; font-weight: 400; font-size: .82rem; }
 .pv-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .pc-dialog a.pc-btn { text-decoration: none; }

@@ -200,7 +200,8 @@ end;
 $$;
 
 -- ── 5. El proveedor, con la llave de su enlace y sin cuenta ─────────────────
--- null si el enlace no existe. Los datos solo se muestran mientras está abierto
+-- null si el enlace no existe. El perfil y los archivos solo se muestran mientras está abierto;
+-- después, el enlace enseña el avance: fechas del registro y etapa de sus compras, sin montos
 create or replace function purchase_invite_info(p_token text) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 declare i purchase_provider_invites; v_company text; v_open boolean;
@@ -210,7 +211,15 @@ begin
   select company_name into v_company from company_profile where id = i.company_id;
   v_open := i.status in ('enviada', 'devuelta');
   if v_open and i.expires_at <= now() then return jsonb_build_object('company', v_company, 'status', 'vencida'); end if;
-  if not v_open then return jsonb_build_object('company', v_company, 'status', i.status); end if;
+  if not v_open then
+    return jsonb_build_object('company', v_company, 'status', i.status, 'submitted_at', i.submitted_at,
+      'approved_at', case when i.status = 'aprobada' then (select verified_at from purchase_providers where id = i.provider_id) end,
+      'purchases', case when i.status = 'aprobada' then
+        (select coalesce(jsonb_agg(jsonb_build_object('title', p.title, 'stage', p.stage, 'dates', p.stage_dates) order by p.number desc), '[]')
+         from purchase_processes p
+         where p.company_id = i.company_id and p.provider_id = i.provider_id and p.stage in ('documentos', 'aprobacion', 'contrato', 'cerrado'))
+        else '[]' end);
+  end if;
   return jsonb_build_object('company', v_company, 'status', i.status, 'note', i.note, 'profile', i.profile,
     'contact_name', i.contact_name, 'contact_email', i.email,
     'files', coalesce((select jsonb_object_agg(kind, jsonb_build_object('name', file_name, 'data', data))

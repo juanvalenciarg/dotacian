@@ -8,7 +8,7 @@
 // Secreto necesario: ANTHROPIC_API_KEY. SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY ya existen.
 import Anthropic from "npm:@anthropic-ai/sdk@1.25.0";
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { encodeBase64 } from "jsr:@std/encoding@1/base64";
+import { Buffer } from "node:buffer";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -103,7 +103,7 @@ function check(kind: string, raw: any) {
 }
 
 async function read(kind: string, type: string, bytes: Uint8Array) {
-  const source = { type: "base64", media_type: type, data: encodeBase64(bytes) };
+  const source = { type: "base64", media_type: type, data: Buffer.from(bytes).toString("base64") };
   const client = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY"), timeout: 130_000, maxRetries: 0 });
   const params: any = {
     model: "claude-opus-5-6",

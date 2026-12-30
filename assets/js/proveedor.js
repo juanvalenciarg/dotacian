@@ -65,20 +65,54 @@
         <button class="pc-btn primary big" ${sending || busy() ? 'disabled' : ''}>${sending ? 'Enviando…' : 'Aprobar y enviar'}</button></div></form>`;
   }
 
-  const card = (title, text) => `<section class="pc-new"><div class="pc-new-head"><p>${esc((info && info.company) || 'Dotacian')}</p><h1 tabindex="-1">${title}</h1><p>${text}</p></div></section>`;
+  const client = () => esc((info && info.company) || 'tu cliente');
+  const card = (title, text, more = '') => `<section class="pc-new"><div class="pc-new-head"><p>${esc((info && info.company) || 'Dotacian')}</p><h1 tabindex="-1">${title}</h1><p>${text}</p>${more}</div></section>`;
   const CLOSED = {
-    en_revision: ['¡Listo! Ya enviaste tu registro', 'Tu cliente lo revisará. Si necesita algo más, te escribirá. Ya puedes cerrar esta página.'],
-    aprobada: ['Ya estás registrado', 'Tu cliente aprobó tu perfil. No tienes nada pendiente.'],
-    vencida: ['Este enlace venció', 'Pídele a tu cliente una invitación nueva.'],
-    cancelada: ['Este enlace ya no está activo', 'Pídele a tu cliente una invitación nueva.'],
+    en_revision: () => ['¡Listo! Ya enviaste tu registro', `El equipo de Compras de ${client()} va a revisarlo. Si necesita algo más, te escribirá.`],
+    aprobada: () => [`Ya eres proveedor de ${client()}`, `El equipo de Compras de ${client()} aprobó tu registro.`],
+    vencida: () => ['Este enlace venció', `Pídele a ${client()} una invitación nueva.`],
+    cancelada: () => ['Este enlace ya no está activo', `Pídele a ${client()} una invitación nueva.`],
   };
 
+  // ── Avance: el registro y, cuando existan, las compras en las que eligieron a este proveedor ──
+  const day = (d) => d ? new Date(d).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+  // list = [nombre, fecha, texto mientras es la etapa actual]; at = etapa actual; si at pasa del final, todo está hecho
+  const steps = (list, at) => `<ol class="pc-steps pv-track-steps">${list.map(([name, when, now], i) => `<li class="${i < at ? 'done' : i === at ? 'now' : ''}" ${i === at ? 'aria-current="step"' : ''}><b>${name}</b>${i < at ? day(when) || 'Completado' : i === at ? now : 'Pendiente'}</li>`).join('')}</ol>`;
+  const STAGES = [['documentos', 'Documentos', 'Compras reúne tus documentos'], ['aprobacion', 'Aprobación', 'La empresa revisa la compra'], ['contrato', 'Contrato', 'Se acuerdan los términos'], ['cerrado', 'Contratado', '']];
+  let progress = false; // el avance está a la vista
+
+  function vProgress() {
+    const ok = info.status === 'aprobada', buys = info.purchases || [];
+    return `<section class="pc-card pv-track" id="pv-track"><h2 tabindex="-1">Tu registro</h2>
+      ${steps([['Enviado', info.submitted_at, ''], ['En revisión', info.approved_at, `Lo tiene Compras de ${client()}`], ['Aprobado', info.approved_at, '']], ok ? 3 : 1)}
+      ${buys.map(p => {
+        const at = STAGES.findIndex(s => s[0] === p.stage);
+        // La fecha de una etapa terminada es cuando empezó la siguiente
+        return `<h2>${esc(p.title)}</h2>${steps(STAGES.map(([, name, now], i) => [name, p.dates[(STAGES[i + 1] || STAGES[i])[0]], now]), p.stage === 'cerrado' ? 4 : at)}`;
+      }).join('')}
+      ${buys.length ? '' : `<p class="pc-muted">${ok ? `Cuando ${client()} te elija para una compra, verás aquí su avance.` : 'Después de la aprobación, verás aquí el avance de tus compras.'}</p>`}
+      <p class="pc-muted">Guarda este enlace para consultar tu avance cuando quieras.</p></section>`;
+  }
+  async function showProgress() {
+    const { data, error } = await sb.rpc('purchase_invite_info', { p_token: token });
+    if (error) console.error('Avance:', error); // se muestra lo último que se supo
+    if (data) info = data;
+    progress = true; render();
+    const h = app.querySelector('#pv-track h2');
+    if (h) h.focus();
+  }
+
   function render() {
-    if (!info || CLOSED[info.status]) { app.innerHTML = card(...CLOSED[info ? info.status : 'cancelada']); return; }
+    if (!info || CLOSED[info.status]) {
+      const sent = info && ['en_revision', 'aprobada'].includes(info.status);
+      const more = sent ? `<button type="button" class="pc-btn primary" data-act="progress">${progress ? 'Actualizar avance' : 'Ver el avance'}</button>` : '';
+      app.innerHTML = card(...CLOSED[info ? info.status : 'cancelada'](), more) + (sent && progress ? vProgress() : '');
+      return;
+    }
     // Una lectura puede terminar mientras la persona escribe: se conserva su lugar
     const el = document.activeElement, name = el && el.name, at = name && el.type === 'text' ? el.selectionStart : null;
     app.innerHTML = `${card('Regístrate como proveedor', 'Sube tus documentos. Nosotros llenamos tu perfil y tú solo lo apruebas.')}
-      <section class="pv-body">${info.note ? `<div class="pc-warn"><b>Tu cliente pidió una corrección:</b> ${esc(info.note)}</div>` : ''}
+      <section class="pv-body">${info.note ? `<div class="pc-warn"><b>Compras de ${client()} pidió una corrección:</b> ${esc(info.note)}</div>` : ''}
         <div class="pv-docs">${vDoc('constancia')}${docs.constancia.data && person() ? '' : vDoc('acta')}</div>
         <p class="pc-muted pc-note">PDF de hasta 20 MB, o foto de hasta 5 MB. Una inteligencia artificial lee tus archivos para llenar el perfil. Los recibe ${esc(info.company)}.</p>
         ${vProfile()}</section>`;
@@ -127,13 +161,17 @@
       note = error.code === 'P0001' ? `${error.message}.` : 'No se pudo enviar. Inténtalo de nuevo.';
       return render();
     }
-    info.status = 'en_revision';
+    Object.assign(info, { status: 'en_revision', submitted_at: new Date().toISOString() });
     render(); window.scrollTo(0, 0); app.querySelector('h1').focus();
   }
 
   app.addEventListener('change', (e) => { const k = e.target.dataset.file; if (k) upload(k, e.target.files[0]); });
   app.addEventListener('input', (e) => { if (e.target.name) edits[e.target.name] = e.target.value.trim(); });
-  app.addEventListener('click', (e) => { if (e.target.closest('[data-act=edit]')) { editing = true; render(); app.querySelector('.pv-profile input').focus(); } });
+  app.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-act=progress]');
+    if (b && !b.disabled) { b.disabled = true; showProgress(); }
+    if (e.target.closest('[data-act=edit]')) { editing = true; render(); app.querySelector('.pv-profile input').focus(); }
+  });
   app.addEventListener('submit', (e) => { e.preventDefault(); submit(); });
   for (const type of ['dragover', 'dragleave', 'drop']) document.addEventListener(type, (e) => {
     e.preventDefault(); // fuera de los recuadros, el navegador abriría el archivo
