@@ -650,8 +650,8 @@
         </div>
 
         <div class="form-group" id="reqFotoGroup" style="display: none;">
-          <label for="reqFoto">Foto de evidencia</label>
-          <input type="file" id="reqFoto" accept="image/*" capture="environment">
+          <label for="reqFoto">Foto de evidencia (opcional)</label>
+          <input type="file" id="reqFoto" accept="image/jpeg,image/png,image/webp" capture="environment">
         </div>
 
         <div class="modal-actions">
@@ -828,6 +828,33 @@
       document.getElementById('requestModalOverlay').classList.remove('active');
     }
 
+    // Error con un texto para el empleado; el detalle técnico queda en la consola
+    function failRequest(detail, text) {
+      console.error('Portal:', detail);
+      if (detail && detail.error === 'invalid_session') {
+        localStorage.removeItem('mi_portal_token');
+        localStorage.removeItem('mi_portal_employee');
+        window.location.href = 'mi-login.html';
+        text = 'Tu sesión venció. Vuelve a entrar.';
+      }
+      throw Object.assign(new Error(text), { friendly: true });
+    }
+
+    // El servidor entrega una ruta de un solo uso para la foto. Ver supabase_migration_portal_fotos.sql
+    async function uploadPhoto(file) {
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) failRequest(file.type, 'La foto debe ser JPG, PNG o WebP.');
+      if (file.size > 10 * 1024 * 1024) failRequest(file.size, 'La foto pesa más de 10 MB. Usa una más liviana.');
+
+      const { data, error } = await _supabase.rpc('mi_portal_photo_ticket', { p_token: currentToken });
+      if (data && data.error === 'too_many') failRequest(data, 'Ya subiste muchas fotos hoy. Envía el reporte sin foto o inténtalo mañana.');
+      if (error || !data || !data.ok) failRequest(error || data, 'No pudimos subir la foto. Inténtalo de nuevo o envía el reporte sin ella.');
+
+      const bucket = _supabase.storage.from('damage-evidence');
+      const { error: uploadError } = await bucket.upload(data.path, file, { cacheControl: '3600', upsert: false, contentType: file.type });
+      if (uploadError) failRequest(uploadError, 'No pudimos subir la foto. Inténtalo de nuevo o envía el reporte sin ella.');
+      return bucket.getPublicUrl(data.path).data.publicUrl;
+    }
+
     async function submitRequest(e) {
       e.preventDefault();
       const btn = document.getElementById('requestSubmitBtn');
@@ -860,11 +887,7 @@
           const fileInput = document.getElementById('reqFoto');
           const file = fileInput.files[0];
           if (file) {
-            const path = `${currentEmployee.company_id}/${currentEmployee.id}/${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
-            const { error: uploadError } = await _supabase.storage.from('damage-evidence').upload(path, file, { cacheControl: '3600', upsert: false });
-            if (uploadError) throw new Error('No se pudo subir la foto: ' + uploadError.message);
-            const { data: { publicUrl } } = _supabase.storage.from('damage-evidence').getPublicUrl(path);
-            fotoUrl = publicUrl;
+            fotoUrl = await uploadPhoto(file);
           }
         }
 
@@ -879,8 +902,7 @@
           p_foto_url: fotoUrl
         });
 
-        if (error) throw error;
-        if (!data || !data.ok) throw new Error('No se pudo enviar la solicitud.');
+        if (error || !data || !data.ok) failRequest(error || data, 'No pudimos enviar tu solicitud. Inténtalo de nuevo.');
 
         closeRequestModal();
 
@@ -890,8 +912,8 @@
           renderRequests();
         }
       } catch (err) {
-        console.error('Error enviando solicitud:', err);
-        errorBox.textContent = err.message || 'Hubo un error al enviar tu solicitud.';
+        if (!err.friendly) console.error('Error enviando solicitud:', err);
+        errorBox.textContent = err.friendly ? err.message : 'No pudimos enviar tu solicitud. Inténtalo de nuevo.';
         errorBox.classList.add('active');
       } finally {
         btn.disabled = false;
