@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <!-- Google Tag Manager -->
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-W2MTLN9M"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+  </script>
+  <!-- End Google Tag Manager -->
+  <link rel="icon" type="image/svg+xml" href="assets/logos/favicon.svg">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>mi dotacian | Mi Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@600;700;800&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      height: 100%;
+      font-family: var(--font-family-primary);
+      background: #F0FAFB;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mi-dashboard {
+      min-height: 100vh;
+      max-width: 460px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* --- Top Bar --- */
+    .mi-topbar {
+      background: var(--color-navy);
+      padding: 1.25rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .mi-topbar .logo-text {
+      font-family: var(--font-family-heading);
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: white;
+    }
+
+    .mi-topbar .logo-text span {
+      color: var(--color-cyan);
+    }
+
+    .logout-btn {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.7);
+      background: none;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+      padding: 0.4rem 0.9rem;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .logout-btn:hover {
+      color: white;
+      border-color: rgba(255, 255, 255, 0.4);
+    }
+
+    /* --- Hero --- */
+    .mi-hero {
+      background: linear-gradient(145deg, var(--color-navy) 0%, #0E3354 100%);
+      padding: 1.75rem 1.5rem 2rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .mi-hero::before {
+      content: '';
+      position: absolute;
+      top: -40px;
+      right: -40px;
+      width: 180px;
+      height: 180px;
+      background: radial-gradient(circle, rgba(6, 182, 212, 0.2) 0%, transparent 70%);
+      border-radius: 50%;
+    }
+
+    .mi-hero-content {
+      position: relative;
+      z-index: 1;
+    }
+
+    .mi-greeting {
+      color: rgba(255, 255, 255, 0.65);
+      font-size: 0.875rem;
+      margin-bottom: 0.25rem;
+    }
+
+    .mi-name {
+      font-family: var(--font-family-heading);
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: white;
+      margin-bottom: 0.25rem;
+    }
+
+    .mi-role {
+      font-size: 0.8125rem;
+      color: var(--color-cyan);
+      font-weight: 500;
+    }
+
+    /* --- Quick actions --- */
+    .mi-quick-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+      margin-top: 1.5rem;
+      position: relative;
+      z-index: 1;
+    }
+
+    .mi-quick-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.9rem 0.5rem;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 1rem;
+      color: white;
+      cursor: pointer;
+      font-family: inherit;
+      text-align: center;
+    }
+
+    .mi-quick-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .mi-quick-btn span.icon {
+      font-size: 1.25rem;
+    }
+
+    .mi-quick-btn span.label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    /* --- Cards --- */
+    .mi-cards {
+      flex: 1;
+      padding: 1.25rem 1.25rem 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .mi-card {
+      background: white;
+      border-radius: 1.25rem;
+      padding: 1.5rem;
+      box-shadow: 0 2px 16px rgba(0, 0, 0, 0.07);
+    }
+
+    .mi-card-header {
+      display: flex;
+      align-items: center;
+      gap: 0.625rem;
+      margin-bottom: 1rem;
+    }
+
+    .mi-card-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--color-cyan-dim);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+
+    .mi-card-title {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--color-text-secondary);
+    }
+
+    .mi-empty {
+      text-align: center;
+      padding: 1.5rem 1rem;
+      color: #94A3B8;
+      font-size: 0.85rem;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .spinner {
+      width: 22px;
+      height: 22px;
+      border: 3px solid #f1f5f9;
+      border-top-color: var(--color-cyan);
+      border-radius: 50%;
+      margin: 0 auto 0.5rem;
+      animation: spin 1s linear infinite;
+    }
+
+    /* --- Delivery list --- */
+    .delivery-row {
+      border: 1px solid #E2E8F0;
+      border-radius: 12px;
+      margin-bottom: 0.75rem;
+      overflow: hidden;
+    }
+
+    .delivery-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .delivery-row-head {
+      padding: 0.9rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      cursor: pointer;
+      background: #F8FAFC;
+    }
+
+    .delivery-row-date {
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: var(--color-navy);
+    }
+
+    .delivery-row-sub {
+      font-size: 0.75rem;
+      color: var(--color-text-muted);
+      margin-top: 2px;
+    }
+
+    .delivery-row-chevron {
+      color: var(--color-text-muted);
+      transition: transform 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    .delivery-row.open .delivery-row-chevron {
+      transform: rotate(90deg);
+    }
+
+    .delivery-row-body {
+      display: none;
+      padding: 0.25rem 1rem 1rem;
+    }
+
+    .delivery-row.open .delivery-row-body {
+      display: block;
+    }
+
+    .delivery-item-line {
+      padding: 0.6rem 0;
+      border-top: 1px solid #F1F5F9;
+      font-size: 0.8125rem;
+    }
+
+    .delivery-item-line .name {
+      font-weight: 600;
+      color: var(--color-navy);
+    }
+
+    .delivery-item-line .meta {
+      color: #64748B;
+      font-size: 0.75rem;
+      margin-top: 1px;
+    }
+
+    .receipt-btn {
+      margin-top: 0.75rem;
+      width: 100%;
+      padding: 0.65rem;
+      background: var(--color-cyan-dim);
+      color: var(--color-cyan);
+      border: none;
+      border-radius: 0.6rem;
+      font-weight: 700;
+      font-size: 0.8rem;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .status-pill {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .status-pending { background: #FEF3C7; color: #92400E; }
+    .status-signed { background: #DCFCE7; color: #166534; }
+    .status-approved { background: #DCFCE7; color: #166534; }
+    .status-rejected { background: #FEE2E2; color: #991B1B; }
+    .status-resolved { background: #DBEAFE; color: #1E40AF; }
+
+    /* --- Request list --- */
+    .request-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.85rem 0;
+      border-top: 1px solid #F1F5F9;
+    }
+
+    .request-row:first-child {
+      border-top: none;
+      padding-top: 0;
+    }
+
+    .request-row-name {
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: var(--color-navy);
+    }
+
+    .request-row-meta {
+      font-size: 0.75rem;
+      color: var(--color-text-muted);
+      margin-top: 2px;
+    }
+
+    /* --- Modal --- */
+    .mi-modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 1000;
+    }
+
+    .mi-modal-overlay.active {
+      display: flex;
+    }
+
+    .mi-modal {
+      background: white;
+      width: 100%;
+      max-width: 460px;
+      border-radius: 1.5rem 1.5rem 0 0;
+      padding: 1.75rem 1.5rem 2rem;
+      max-height: 88vh;
+      overflow-y: auto;
+    }
+
+    .mi-modal h3 {
+      font-family: var(--font-family-heading);
+      font-size: 1.15rem;
+      color: var(--color-navy);
+      margin-bottom: 1.25rem;
+    }
+
+    .form-group {
+      margin-bottom: 1rem;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--color-navy);
+      margin-bottom: 0.4rem;
+    }
+
+    .form-group select,
+    .form-group textarea,
+    .form-group input[type="file"] {
+      width: 100%;
+      padding: 0.75rem;
+      border: 1.5px solid var(--color-border);
+      border-radius: 0.6rem;
+      font-family: inherit;
+      font-size: 0.875rem;
+      background: white;
+    }
+
+    .form-group textarea {
+      resize: none;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 0.75rem;
+      margin-top: 1.5rem;
+    }
+
+    .modal-actions button {
+      font-family: inherit;
+      border: none;
+      border-radius: 0.75rem;
+      padding: 0.875rem;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .modal-btn-cancel {
+      flex: 1;
+      background: #F1F5F9;
+      color: var(--color-text-secondary);
+    }
+
+    .modal-btn-submit {
+      flex: 2;
+      background: var(--color-navy);
+      color: white;
+    }
+
+    .modal-btn-submit:disabled {
+      background: #CBD5E1;
+      cursor: not-allowed;
+    }
+
+    .modal-error {
+      display: none;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #DC2626;
+      background: #FEF2F2;
+      border: 1px solid #FEE2E2;
+      border-radius: 0.6rem;
+      padding: 0.6rem 0.85rem;
+      margin-bottom: 1rem;
+    }
+
+    .modal-error.active {
+      display: block;
+    }
+
+    /* --- Comprobante (print) view --- */
+    .comprobante-page {
+      max-width: 460px;
+      margin: 0 auto;
+      padding: 1.5rem;
+      background: white;
+      min-height: 100vh;
+    }
+
+    .comprobante-header {
+      text-align: center;
+      margin-bottom: 1.5rem;
+    }
+
+    .comprobante-header .brand {
+      font-family: var(--font-family-heading);
+      font-weight: 800;
+      font-size: 1.25rem;
+      color: var(--color-navy);
+    }
+
+    .comprobante-header .brand span {
+      color: var(--color-cyan);
+    }
+
+    .comprobante-meta {
+      background: #F8FAFC;
+      border: 1px solid var(--color-border);
+      border-radius: 0.75rem;
+      padding: 1rem;
+      margin-bottom: 1.25rem;
+      font-size: 0.85rem;
+    }
+
+    .comprobante-meta div {
+      margin-bottom: 0.35rem;
+    }
+
+    .comprobante-items {
+      margin-bottom: 1.25rem;
+    }
+
+    .comprobante-item {
+      padding: 0.7rem 0;
+      border-bottom: 1px solid #F1F5F9;
+      font-size: 0.85rem;
+    }
+
+    .comprobante-signature {
+      text-align: center;
+      margin-top: 1.5rem;
+    }
+
+    .comprobante-signature img {
+      max-width: 220px;
+      border-bottom: 1px solid var(--color-border);
+    }
+
+    .print-btn {
+      width: 100%;
+      padding: 1rem;
+      background: var(--color-cyan);
+      color: var(--color-navy);
+      border: none;
+      border-radius: 1rem;
+      font-family: var(--font-family-heading);
+      font-weight: 700;
+      font-size: 1rem;
+      cursor: pointer;
+      margin-top: 1.5rem;
+    }
+
+    .back-link {
+      display: inline-block;
+      margin-bottom: 1rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--color-cyan);
+      text-decoration: none;
+    }
+
+    @media print {
+      .back-link, .print-btn {
+        display: none;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ═══════════ DASHBOARD ═══════════ -->
+  <div class="mi-dashboard" id="dashboardView" style="display: none;">
+    <div class="mi-topbar">
+      <div class="logo-text">mi <span>dotacian</span></div>
+      <button class="logout-btn" onclick="handleLogout()">Cerrar sesión</button>
+    </div>
+
+    <div class="mi-hero">
+      <div class="mi-hero-content">
+        <p class="mi-greeting">Bienvenido 👋</p>
+        <h1 class="mi-name" id="heroName">Cargando...</h1>
+        <p class="mi-role" id="heroRole">--</p>
+
+        <div class="mi-quick-actions">
+          <button class="mi-quick-btn" onclick="openRequestModal('reposicion')">
+            <span class="icon">🔁</span>
+            <span class="label">Solicitar<br>Reposición</span>
+          </button>
+          <button class="mi-quick-btn" onclick="openRequestModal('perdida_dano')">
+            <span class="icon">⚠️</span>
+            <span class="label">Reportar<br>Pérdida/Daño</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="mi-cards">
+      <!-- Mis Solicitudes -->
+      <div class="mi-card" id="requestsCard" style="display: none;">
+        <div class="mi-card-header">
+          <div class="mi-card-icon">📋</div>
+          <span class="mi-card-title">Mis Solicitudes</span>
+        </div>
+        <div id="requestsList"></div>
+      </div>
+
+      <!-- Mi Dotación -->
+      <div class="mi-card">
+        <div class="mi-card-header">
+          <div class="mi-card-icon">📦</div>
+          <span class="mi-card-title">Mi Dotación</span>
+        </div>
+        <div id="deliveriesList">
+          <div class="mi-empty"><div class="spinner"></div>Cargando tu dotación...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ COMPROBANTE ═══════════ -->
+  <div class="comprobante-page" id="comprobanteView" style="display: none;">
+    <a href="mi-portal.html" class="back-link">← Volver a mi portal</a>
+    <div class="comprobante-header">
+      <div class="brand">mi <span>dotacian</span></div>
+      <p style="font-size: 0.8rem; color: var(--color-text-secondary); margin-top: 0.25rem;">Comprobante de entrega</p>
+    </div>
+    <div class="comprobante-meta" id="comprobanteMeta"></div>
+    <div class="comprobante-items" id="comprobanteItems"></div>
+    <div class="comprobante-signature" id="comprobanteSignature"></div>
+    <button class="print-btn" onclick="window.print()">🖨️ Imprimir / Guardar PDF</button>
+  </div>
+
+  <!-- ═══════════ REQUEST MODAL ═══════════ -->
+  <div class="mi-modal-overlay" id="requestModalOverlay">
+    <div class="mi-modal">
+      <h3 id="requestModalTitle">Solicitar Reposición</h3>
+      <div class="modal-error" id="requestModalError"></div>
+
+      <form id="requestForm" onsubmit="submitRequest(event)">
+        <div class="form-group">
+          <label for="reqItemSelect">Artículo</label>
+          <select id="reqItemSelect" required></select>
+        </div>
+
+        <div class="form-group" id="reqIncidentTypeGroup" style="display: none;">
+          <label for="reqIncidentType">Tipo</label>
+          <select id="reqIncidentType">
+            <option value="Pérdida">Pérdida</option>
+            <option value="Daño">Daño</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="reqMotivo" id="reqMotivoLabel">Motivo</label>
+          <textarea id="reqMotivo" rows="3" placeholder="Cuéntanos qué pasó..." required></textarea>
+        </div>
+
+        <div class="form-group" id="reqFotoGroup" style="display: none;">
+          <label for="reqFoto">Foto de evidencia</label>
+          <input type="file" id="reqFoto" accept="image/*" capture="environment">
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="modal-btn-cancel" onclick="closeRequestModal()">Cancelar</button>
+          <button type="submit" class="modal-btn-submit" id="requestSubmitBtn">Enviar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://awuhvewotmwelurmjvmu.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_4WG86Fal8RQ3tV0sNXZIow_hikHt0Aq';
+    const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { storageKey: 'dotacian-mi-portal-anon', multiTab: false } });
+
+    let currentToken = null;
+    let currentEmployee = null;
+    let currentDeliveries = [];
+    let currentRequests = [];
+    let currentRequestTipo = 'reposicion';
+
+    function escapeHtml(str) {
+      return String(str == null ? '' : str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function formatDate(iso) {
+      if (!iso) return '';
+      return new Date(iso).toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      currentToken = localStorage.getItem('mi_portal_token');
+      if (!currentToken) {
+        window.location.href = 'mi-login.html';
+        return;
+      }
+
+      const { data: sessionData, error: sessionError } = await _supabase.rpc('mi_portal_session', { p_token: currentToken });
+      if (sessionError || !sessionData || !sessionData.ok) {
+        localStorage.removeItem('mi_portal_token');
+        localStorage.removeItem('mi_portal_employee');
+        window.location.href = 'mi-login.html';
+        return;
+      }
+      currentEmployee = sessionData.employee;
+
+      const [deliveriesRes, requestsRes] = await Promise.all([
+        _supabase.rpc('mi_portal_get_deliveries', { p_token: currentToken }),
+        _supabase.rpc('mi_portal_get_requests', { p_token: currentToken })
+      ]);
+
+      currentDeliveries = (deliveriesRes.data && deliveriesRes.data.ok) ? deliveriesRes.data.deliveries : [];
+      currentRequests = (requestsRes.data && requestsRes.data.ok) ? requestsRes.data.requests : [];
+
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('view') === 'comprobante' && params.get('delivery_id')) {
+        renderComprobante(params.get('delivery_id'));
+      } else {
+        renderDashboard();
+      }
+    });
+
+    function renderDashboard() {
+      document.getElementById('dashboardView').style.display = 'flex';
+      document.getElementById('heroName').textContent = `${currentEmployee.first_name} ${currentEmployee.last_name}`;
+      document.getElementById('heroRole').textContent = currentEmployee.role || 'Empleado';
+
+      renderRequests();
+      renderDeliveries();
+    }
+
+    function renderDeliveries() {
+      const list = document.getElementById('deliveriesList');
+      const signed = currentDeliveries.filter(d => d.status === 'signed');
+
+      if (signed.length === 0) {
+        list.innerHTML = '<div class="mi-empty">Todavía no tienes entregas confirmadas.</div>';
+        return;
+      }
+
+      list.innerHTML = '';
+      signed.forEach(d => {
+        const row = document.createElement('div');
+        row.className = 'delivery-row';
+        const itemsCount = Array.isArray(d.items) ? d.items.length : 0;
+
+        row.innerHTML = `
+          <div class="delivery-row-head" onclick="this.parentElement.classList.toggle('open')">
+            <div>
+              <div class="delivery-row-date">${formatDate(d.signed_at || d.created_at)}</div>
+              <div class="delivery-row-sub">${itemsCount} artículo${itemsCount === 1 ? '' : 's'}</div>
+            </div>
+            <svg class="delivery-row-chevron" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+          </div>
+          <div class="delivery-row-body">
+            ${(d.items || []).map(item => `
+              <div class="delivery-item-line">
+                <div class="name">${escapeHtml(item.name)}</div>
+                <div class="meta">Cantidad: ${escapeHtml(item.qty)} · Talla: ${escapeHtml(item.size)}</div>
+              </div>
+            `).join('')}
+            <button class="receipt-btn" onclick="window.location.href='mi-portal.html?view=comprobante&delivery_id=${d.id}'">📄 Ver / Descargar Comprobante</button>
+          </div>
+        `;
+        list.appendChild(row);
+      });
+    }
+
+    const REQUEST_STATUS_LABEL = {
+      pendiente: 'Pendiente', aprobado: 'Aprobado', rechazado: 'Rechazado', resuelto: 'Resuelto'
+    };
+    const REQUEST_STATUS_CLASS = {
+      pendiente: 'status-pending', aprobado: 'status-approved', rechazado: 'status-rejected', resuelto: 'status-resolved'
+    };
+    const REQUEST_TIPO_LABEL = { reposicion: 'Reposición', perdida_dano: 'Pérdida/Daño' };
+
+    function renderRequests() {
+      const card = document.getElementById('requestsCard');
+      const list = document.getElementById('requestsList');
+
+      if (currentRequests.length === 0) {
+        card.style.display = 'none';
+        return;
+      }
+
+      card.style.display = 'block';
+      list.innerHTML = currentRequests.map(r => `
+        <div class="request-row">
+          <div>
+            <div class="request-row-name">${REQUEST_TIPO_LABEL[r.tipo] || r.tipo} · ${escapeHtml(r.asset_nombre)}</div>
+            <div class="request-row-meta">${formatDate(r.created_at)}</div>
+          </div>
+          <span class="status-pill ${REQUEST_STATUS_CLASS[r.estado] || ''}">${REQUEST_STATUS_LABEL[r.estado] || r.estado}</span>
+        </div>
+      `).join('');
+    }
+
+    function flattenDeliveredItems() {
+      const out = [];
+      currentDeliveries.filter(d => d.status === 'signed').forEach(d => {
+        (d.items || []).forEach(item => {
+          out.push({ deliveryId: d.id, name: item.name, size: item.size });
+        });
+      });
+      return out;
+    }
+
+    function openRequestModal(tipo) {
+      currentRequestTipo = tipo;
+      const isDamage = tipo === 'perdida_dano';
+
+      document.getElementById('requestModalTitle').textContent = isDamage ? 'Reportar Pérdida/Daño' : 'Solicitar Reposición';
+      document.getElementById('reqIncidentTypeGroup').style.display = isDamage ? 'block' : 'none';
+      document.getElementById('reqFotoGroup').style.display = isDamage ? 'block' : 'none';
+      document.getElementById('reqMotivoLabel').textContent = isDamage ? 'Describe qué pasó' : 'Motivo de la reposición';
+      document.getElementById('requestModalError').classList.remove('active');
+      document.getElementById('requestForm').reset();
+
+      const select = document.getElementById('reqItemSelect');
+      const items = flattenDeliveredItems();
+      if (items.length === 0) {
+        select.innerHTML = '<option value="">No tienes artículos entregados todavía</option>';
+      } else {
+        select.innerHTML = items.map((item, i) =>
+          `<option value="${i}">${escapeHtml(item.name)}${item.size ? ' (talla ' + escapeHtml(item.size) + ')' : ''}</option>`
+        ).join('');
+      }
+      select.dataset.items = JSON.stringify(items);
+
+      document.getElementById('requestModalOverlay').classList.add('active');
+    }
+
+    function closeRequestModal() {
+      document.getElementById('requestModalOverlay').classList.remove('active');
+    }
+
+    async function submitRequest(e) {
+      e.preventDefault();
+      const btn = document.getElementById('requestSubmitBtn');
+      const errorBox = document.getElementById('requestModalError');
+      errorBox.classList.remove('active');
+
+      const select = document.getElementById('reqItemSelect');
+      const items = JSON.parse(select.dataset.items || '[]');
+      const chosen = items[parseInt(select.value)];
+
+      if (!chosen) {
+        errorBox.textContent = 'Selecciona un artículo válido.';
+        errorBox.classList.add('active');
+        return;
+      }
+
+      const isDamage = currentRequestTipo === 'perdida_dano';
+      let motivo = document.getElementById('reqMotivo').value.trim();
+      if (isDamage) {
+        const incidentType = document.getElementById('reqIncidentType').value;
+        motivo = `[${incidentType}] ${motivo}`;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Enviando...';
+
+      try {
+        let fotoUrl = null;
+        if (isDamage) {
+          const fileInput = document.getElementById('reqFoto');
+          const file = fileInput.files[0];
+          if (file) {
+            const path = `${currentEmployee.company_id}/${currentEmployee.id}/${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+            const { error: uploadError } = await _supabase.storage.from('damage-evidence').upload(path, file, { cacheControl: '3600', upsert: false });
+            if (uploadError) throw new Error('No se pudo subir la foto: ' + uploadError.message);
+            const { data: { publicUrl } } = _supabase.storage.from('damage-evidence').getPublicUrl(path);
+            fotoUrl = publicUrl;
+          }
+        }
+
+        const { data, error } = await _supabase.rpc('mi_portal_create_request', {
+          p_token: currentToken,
+          p_tipo: currentRequestTipo,
+          p_asset_category: null,
+          p_asset_tipo: null,
+          p_asset_nombre: chosen.name,
+          p_motivo: motivo,
+          p_delivery_id: chosen.deliveryId,
+          p_foto_url: fotoUrl
+        });
+
+        if (error) throw error;
+        if (!data || !data.ok) throw new Error('No se pudo enviar la solicitud.');
+
+        closeRequestModal();
+
+        const { data: requestsData } = await _supabase.rpc('mi_portal_get_requests', { p_token: currentToken });
+        if (requestsData && requestsData.ok) {
+          currentRequests = requestsData.requests;
+          renderRequests();
+        }
+      } catch (err) {
+        console.error('Error enviando solicitud:', err);
+        errorBox.textContent = err.message || 'Hubo un error al enviar tu solicitud.';
+        errorBox.classList.add('active');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Enviar';
+      }
+    }
+
+    function renderComprobante(deliveryId) {
+      const delivery = currentDeliveries.find(d => d.id === deliveryId);
+      document.getElementById('comprobanteView').style.display = 'block';
+
+      if (!delivery) {
+        document.getElementById('comprobanteMeta').innerHTML = '<div>No encontramos esta entrega.</div>';
+        return;
+      }
+
+      document.getElementById('comprobanteMeta').innerHTML = `
+        <div><strong>Empleado:</strong> ${escapeHtml(currentEmployee.first_name)} ${escapeHtml(currentEmployee.last_name)}</div>
+        <div><strong>Rol:</strong> ${escapeHtml(currentEmployee.role || '--')}</div>
+        <div><strong>Fecha de firma:</strong> ${formatDate(delivery.signed_at || delivery.created_at)}</div>
+      `;
+
+      document.getElementById('comprobanteItems').innerHTML = (delivery.items || []).map(item => `
+        <div class="comprobante-item">
+          <strong>${escapeHtml(item.name)}</strong><br>
+          Cantidad: ${escapeHtml(item.qty)} · Talla: ${escapeHtml(item.size)}
+        </div>
+      `).join('');
+
+      const sigBox = document.getElementById('comprobanteSignature');
+      if (delivery.signature_url) {
+        sigBox.innerHTML = `
+          <img src="${escapeHtml(delivery.signature_url)}" alt="Firma">
+          <p style="font-size: 0.75rem; color: var(--color-text-muted); margin-top: 0.4rem;">Firma de recepción</p>
+        `;
+      } else {
+        sigBox.innerHTML = '';
+      }
+    }
+
+    async function handleLogout() {
+      try {
+        await _supabase.rpc('mi_portal_logout', { p_token: currentToken });
+      } catch (e) {
+        console.warn('Error cerrando sesión en el servidor:', e);
+      }
+      localStorage.removeItem('mi_portal_token');
+      localStorage.removeItem('mi_portal_employee');
+      window.location.href = 'mi-login.html';
+    }
+  </script>
+</body>
+
+</html>
