@@ -12,6 +12,7 @@
   <!-- End Google Tag Manager -->
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
   <title>mi dotacian | Acceso</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,6 +20,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@600;700;800&display=swap"
     rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     /* === MI PORTAL — ACCESS SCREEN === */
     * {
@@ -32,7 +34,6 @@
       height: 100%;
       font-family: var(--font-family-primary);
       background-color: #F0FAFB;
-      /* light cian tint */
       -webkit-font-smoothing: antialiased;
     }
 
@@ -47,7 +48,6 @@
       margin: 0 auto;
     }
 
-    /* --- Top Brand --- */
     .mi-brand {
       display: flex;
       flex-direction: column;
@@ -80,7 +80,6 @@
       border-radius: 999px;
     }
 
-    /* --- Main Card --- */
     .mi-access-card {
       width: 100%;
       background: white;
@@ -117,57 +116,6 @@
       line-height: 1.5;
     }
 
-    /* --- WhatsApp CTA --- */
-    .whatsapp-btn {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.75rem;
-      width: 100%;
-      padding: 1.1rem 1.5rem;
-      background: #25D366;
-      color: white;
-      border: none;
-      border-radius: 1rem;
-      font-family: var(--font-family-primary);
-      font-size: 1rem;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all 0.2s ease;
-      text-decoration: none;
-      box-shadow: 0 4px 12px rgba(37, 211, 102, 0.35);
-    }
-
-    .whatsapp-btn:hover {
-      background: #20B358;
-      transform: translateY(-2px);
-      box-shadow: 0 6px 18px rgba(37, 211, 102, 0.4);
-    }
-
-    .whatsapp-btn svg {
-      width: 22px;
-      height: 22px;
-      flex-shrink: 0;
-    }
-
-    .divider {
-      display: flex;
-      align-items: center;
-      gap: 1rem;
-      margin: 1.5rem 0;
-      color: var(--color-text-secondary);
-      font-size: 0.8125rem;
-    }
-
-    .divider::before,
-    .divider::after {
-      content: '';
-      flex: 1;
-      height: 1px;
-      background: var(--color-border);
-    }
-
-    /* --- Verification Form --- */
     .verify-form {
       display: flex;
       flex-direction: column;
@@ -253,7 +201,29 @@
       box-shadow: var(--shadow-cyan);
     }
 
-    /* --- Help Footer --- */
+    .verify-btn:disabled {
+      background: #CBD5E1;
+      color: #64748B;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .form-error {
+      display: none;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: #DC2626;
+      background: #FEF2F2;
+      border: 1px solid #FEE2E2;
+      border-radius: 0.75rem;
+      padding: 0.75rem 1rem;
+    }
+
+    .form-error.active {
+      display: block;
+    }
+
     .mi-help {
       font-size: 0.8125rem;
       color: var(--color-text-secondary);
@@ -298,40 +268,33 @@
 
     <!-- Access Card -->
     <div class="mi-access-card">
-      <div class="mi-lock-icon" id="modeIcon">🔐</div>
+      <div class="mi-lock-icon">🔐</div>
 
-      <h1 id="modeTitle">Hola, para proteger<br>tu información</h1>
-      <p class="subtitle" id="modeSubtitle">Ingresa tu fecha de nacimiento para verificar tu identidad y acceder a tu dotación.</p>
+      <h1>Hola, para proteger<br>tu información</h1>
+      <p class="subtitle">Ingresa tu cédula y fecha de nacimiento para entrar a tu portal: tu dotación, tus
+        solicitudes y tus comprobantes.</p>
 
-      <!-- Mode Selector -->
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.625rem; margin-bottom: 1.75rem;">
-        <button type="button" id="btn-talla" onclick="setMode('talla')"
-          style="padding: 1rem 0.75rem; border-radius: 1rem; border: 2px solid #e2e8f0; background: white; cursor: pointer; text-align: center; transition: all 0.2s; display: flex; flex-direction: column; align-items: center; gap: 0.4rem;">
-          <span style="font-size: 1.5rem;">📏</span>
-          <span style="font-size: 0.78rem; font-weight: 700; color: #0f172a; line-height: 1.2;">Confirmar<br>Talla</span>
-        </button>
+      <form class="verify-form" id="loginForm" onsubmit="handleLogin(event)">
+        <div class="form-error" id="loginError"></div>
 
-        <button type="button" id="btn-firma" onclick="setMode('firma')"
-          style="padding: 1rem 0.75rem; border-radius: 1rem; border: 2px solid #e2e8f0; background: white; cursor: pointer; text-align: center; transition: all 0.2s; display: flex; flex-direction: column; align-items: center; gap: 0.4rem;">
-          <span style="font-size: 1.5rem;">✍️</span>
-          <span style="font-size: 0.78rem; font-weight: 700; color: #0f172a; line-height: 1.2;">Confirmar<br>Recibido</span>
-        </button>
-      </div>
+        <div class="form-field">
+          <label for="idDocument">Cédula / Documento</label>
+          <input type="text" id="idDocument" inputmode="numeric" autocomplete="off" required>
+        </div>
 
-      <!-- Verification Form -->
-      <form class="verify-form" onsubmit="handleVerify(event)">
         <div class="form-field">
           <label for="birthdate">Fecha de Nacimiento</label>
           <input type="date" id="birthdate" required>
           <span class="field-hint">Solo tú y dotacian conocen este dato.</span>
         </div>
-        <button type="submit" class="verify-btn" id="verifyBtn">Verificar mi Identidad →</button>
+
+        <button type="submit" class="verify-btn" id="loginBtn">Entrar a mi Portal →</button>
       </form>
 
       <!-- Privacy note -->
       <div class="privacy-note">
         <span class="shield">🛡️</span>
-        <span>Sin contraseñas. Tu acceso es único, seguro y caduca en 24 horas.</span>
+        <span>Sin contraseñas. Tu acceso queda guardado en este dispositivo por 30 días.</span>
       </div>
     </div>
 
@@ -345,61 +308,63 @@
   </div>
 
   <script>
-    // Config per mode
-    const modeConfig = {
-      talla: {
-        icon:    '📏',
-        title:   'Confirma tus<br>medidas',
-        sub:     'Ingresa tu fecha de nacimiento y luego verifica o actualiza tu talla para tu próxima dotación.',
-        btnTxt:  'Verificar y Confirmar Talla →',
-      },
-      firma: {
-        icon:    '✍️',
-        title:   'Confirma que<br>recibiste tu dotación',
-        sub:     'Ingresa tu fecha de nacimiento para verificar tu identidad y firmar la recepción de tu kit.',
-        btnTxt:  'Verificar y Firmar Recibido →',
-      }
-    };
+    const SUPABASE_URL = 'https://awuhvewotmwelurmjvmu.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_4WG86Fal8RQ3tV0sNXZIow_hikHt0Aq';
+    const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { storageKey: 'dotacian-mi-portal-anon', multiTab: false } });
 
-    // Read mode from the Magic Link URL param
-    const urlParams = new URLSearchParams(window.location.search);
-    let currentMode = urlParams.get('mode') || 'talla'; // 'talla' | 'firma'
-
-    function setMode(m) {
-      currentMode = m;
-      const cfg = modeConfig[m];
-
-      document.getElementById('modeIcon').textContent = cfg.icon;
-      document.getElementById('modeTitle').innerHTML = cfg.title;
-      document.getElementById('modeSubtitle').textContent = cfg.sub;
-      document.getElementById('verifyBtn').textContent = cfg.btnTxt;
-
-      // Style the selected button
-      ['talla', 'firma'].forEach(k => {
-        const btn = document.getElementById('btn-' + k);
-        const active = k === m;
-        btn.style.borderColor = active ? '#06B6D4' : '#e2e8f0';
-        btn.style.background = active ? '#f0f9ff' : 'white';
-        btn.style.boxShadow = active ? '0 0 0 3px rgba(6,182,212,0.15)' : 'none';
-        btn.querySelector('span:last-child').style.color = active ? '#0891b2' : '#0f172a';
-      });
-    }
-
+    // Ya hay una sesión de portal guardada y vigente: saltar el login.
     document.addEventListener('DOMContentLoaded', () => {
-      setMode(currentMode);
+      const token = localStorage.getItem('mi_portal_token');
+      if (token) window.location.href = 'mi-portal.html';
     });
 
-    function handleVerify(e) {
+    const ERROR_MESSAGES = {
+      not_found: 'No encontramos una cuenta con esa cédula y fecha de nacimiento.',
+      ambiguous: 'Encontramos más de una coincidencia. Contacta a tu empleador para resolverlo.',
+      default: 'Hubo un error al verificar tus datos. Intenta de nuevo.'
+    };
+
+    async function handleLogin(e) {
       e.preventDefault();
-      const btn = document.getElementById('verifyBtn');
-      btn.textContent = 'Verificando...';
+      const btn = document.getElementById('loginBtn');
+      const errorBox = document.getElementById('loginError');
+      errorBox.classList.remove('active');
+
+      const idDocument = document.getElementById('idDocument').value.trim();
+      const birthdate = document.getElementById('birthdate').value;
+
       btn.disabled = true;
-      setTimeout(() => {
-        window.location.href = `mi.html?mode=${currentMode}`;
-      }, 1200);
+      btn.textContent = 'Verificando...';
+
+      try {
+        const { data, error } = await _supabase.rpc('mi_portal_login', {
+          p_id_document: idDocument,
+          p_birth_date: birthdate
+        });
+
+        if (error) throw error;
+
+        if (!data || !data.ok) {
+          const msg = ERROR_MESSAGES[data && data.error] || ERROR_MESSAGES.default;
+          errorBox.textContent = msg;
+          errorBox.classList.add('active');
+          btn.disabled = false;
+          btn.textContent = 'Entrar a mi Portal →';
+          return;
+        }
+
+        localStorage.setItem('mi_portal_token', data.token);
+        localStorage.setItem('mi_portal_employee', JSON.stringify(data.employee));
+        window.location.href = 'mi-portal.html';
+      } catch (err) {
+        console.error('Error en login del portal:', err);
+        errorBox.textContent = ERROR_MESSAGES.default;
+        errorBox.classList.add('active');
+        btn.disabled = false;
+        btn.textContent = 'Entrar a mi Portal →';
+      }
     }
   </script>
-  <script src="assets/js/utils.js"></script>
 </body>
 
 </html>
