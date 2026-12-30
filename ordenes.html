@@ -654,6 +654,41 @@
       showToast('Comprobante Seleccionado', 'Se ha adjuntado el comprobante de pago restante.');
     }
 
+    // Los comprobantes son privados y van en la carpeta de la empresa. Ver supabase_migration_permisos_comprobantes.sql
+    async function uploadPaymentProof(file, prefix) {
+      const types = { pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg' };
+      const ext = file.name.split('.').pop().toLowerCase();
+      if (!types[ext]) throw new Error('El comprobante debe ser PDF, PNG o JPG.');
+      if (file.size > 10 * 1024 * 1024) throw new Error('El comprobante pesa más de 10 MB.');
+
+      const path = `${currentCompanyId}/${prefix}_${Date.now()}.${ext}`;
+      const bucket = _supabase.storage.from('payment_supports');
+      const { error } = await bucket.upload(path, file, { cacheControl: '3600', upsert: false, contentType: types[ext] });
+      if (error) {
+        console.error('Error subiendo comprobante:', error);
+        throw new Error('No pudimos subir el comprobante. Inténtalo de nuevo.');
+      }
+      return bucket.getPublicUrl(path).data.publicUrl;
+    }
+
+    // Abre el comprobante con un enlace temporal: la dirección guardada no sirve sin permiso
+    document.addEventListener('click', async (e) => {
+      const link = e.target.closest('a[href*="payment_supports/"]');
+      if (!link) return;
+      e.preventDefault();
+      const tab = window.open('', '_blank'); // antes de esperar, o el navegador la bloquea
+      const path = decodeURIComponent(link.getAttribute('href').split('payment_supports/').pop());
+      const { data, error } = await _supabase.storage.from('payment_supports').createSignedUrl(path, 60);
+      if (error || !data) {
+        console.error('Error abriendo comprobante:', error);
+        if (tab) tab.close();
+        showToast('Error', 'No pudimos abrir este comprobante.', 'error');
+        return;
+      }
+      if (tab) { tab.opener = null; tab.location.href = data.signedUrl; }
+      else window.location.href = data.signedUrl;
+    });
+
     async function uploadFinalPaymentProof(poId) {
       const file = finalProofFiles[poId];
       if (!file) {
@@ -674,22 +709,7 @@
       }
 
       try {
-        const fileExt = file.name.split('.').pop();
-        const fileName = `final_proof_${poId}_${Date.now()}.${fileExt}`;
-        const filePath = `payment_proofs/${fileName}`;
-
-        let publicUrl = '';
-        const { data: uploadData, error: uploadErr } = await _supabase.storage
-          .from('payment_supports')
-          .upload(filePath, file, { cacheControl: '3600', upsert: true });
-
-        if (uploadErr) {
-          console.warn('Storage upload error (using fallback url):', uploadErr);
-          publicUrl = 'mock://payment_supports/payment_proofs/' + fileName;
-        } else {
-          const { data: urlData } = _supabase.storage.from('payment_supports').getPublicUrl(filePath);
-          publicUrl = urlData.publicUrl;
-        }
+        const publicUrl = await uploadPaymentProof(file, `final_proof_${poId}`);
 
         const { data: po, error: poFetchErr } = await _supabase
           .from('company_purchase_orders')
@@ -1243,21 +1263,7 @@
           // Subir comprobante de pago de anticipo si existe
           let paymentProofUrl = '';
           if (currentProofFile) {
-            const fileExt = currentProofFile.name.split('.').pop();
-            const fileName = `proof_${Date.now()}.${fileExt}`;
-            const filePath = `payment_proofs/${fileName}`;
-
-            const { data: uploadData, error: uploadErr } = await _supabase.storage
-              .from('payment_supports')
-              .upload(filePath, currentProofFile, { cacheControl: '3600', upsert: true });
-
-            if (uploadErr) {
-              console.warn('Storage upload error (using fallback url):', uploadErr);
-              paymentProofUrl = 'mock://payment_supports/payment_proofs/' + fileName;
-            } else {
-              const { data: urlData } = _supabase.storage.from('payment_supports').getPublicUrl(filePath);
-              paymentProofUrl = urlData.publicUrl;
-            }
+            paymentProofUrl = await uploadPaymentProof(currentProofFile, 'proof');
           }
 
           // Insert into company_purchase_orders
