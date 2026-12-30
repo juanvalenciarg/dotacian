@@ -18,10 +18,10 @@
 
   function closed() {
     card('Dotacian', 'Este enlace ya no sirve', 'Venció, ya se usó o se creó uno más reciente. Si ya activaste tu cuenta, inicia sesión. Si no, pide otro enlace a quien te invitó.',
-      '<a class="pc-btn primary big" href="/login.es.html">Iniciar sesión</a>');
+      '<div class="pc-new-body"><a class="pc-btn primary big" href="/login.es.html">Iniciar sesión</a></div>');
   }
   function failed() {
-    card('Dotacian', 'No pudimos abrir tu invitación', 'Revisa tu conexión e inténtalo de nuevo.', '<button type="button" class="pc-btn primary big" id="ac-retry">Reintentar</button>');
+    card('Dotacian', 'No pudimos abrir tu invitación', 'Revisa tu conexión e inténtalo de nuevo.', '<div class="pc-new-body"><button type="button" class="pc-btn primary big" id="ac-retry">Reintentar</button></div>');
     document.getElementById('ac-retry').onclick = () => location.reload();
   }
 
