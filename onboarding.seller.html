@@ -645,7 +645,7 @@
           <div class="input-wrapper">
             <label for="seller-pass">Contraseña de Acceso</label>
             <div style="position: relative;">
-              <input type="password" id="seller-pass" class="modern-input" placeholder="Min. 6 caracteres"
+              <input type="password" id="seller-pass" class="modern-input" placeholder="Mín. 8 caracteres"
                 oninput="validateStep2()">
               <button type="button" class="eye-toggle" onclick="togglePassword('seller-pass', this)">
                 <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -898,7 +898,7 @@
       const email = document.getElementById('seller-email').value.trim();
       const pass = document.getElementById('seller-pass').value;
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      document.getElementById('btn-next-2').disabled = !(emailRegex.test(email) && pass.length >= 6);
+      document.getElementById('btn-next-2').disabled = !(emailRegex.test(email) && pass.length >= 8);
     }
 
     function validateStep3() {
@@ -968,19 +968,14 @@
       }, 700);
 
       try {
-        const { data: authData, error: authError } = await _supabase.auth.signUp({
-          email: email,
-          password: pass,
-          options: {
-            data: {
-              user_type: 'seller',
-              first_name: fName,
-              last_name: lName
-            }
-          }
+        // La función "cuentas" crea la cuenta: el registro público está cerrado
+        const { error: authError } = await _supabase.functions.invoke('cuentas', {
+          body: { action: 'fabricante', email: email, password: pass, first: fName, last: lName }
         });
-
-        if (authError) throw authError;
+        if (authError) {
+          const reply = authError.context instanceof Response ? await authError.context.json().catch(() => null) : null;
+          throw new Error((reply && reply.error) || 'No pudimos crear tu cuenta. Inténtalo de nuevo.');
+        }
 
         // Force sign in to establish local session
         const { data: signInData, error: signInError } = await _supabase.auth.signInWithPassword({
@@ -988,9 +983,9 @@
           password: pass
         });
         
-        if (signInError) console.warn("Auto sign-in error:", signInError);
+        if (signInError) throw signInError;
 
-        const currentUser = signInData?.user || authData.user;
+        const currentUser = signInData.user;
         userId = currentUser.id;
 
         // Upsert to seller_profile

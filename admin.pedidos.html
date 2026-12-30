@@ -406,16 +406,13 @@
       </div>
       <nav class="sidebar-nav">
         <a href="admin.html" id="nav-dashboard" class="nav-item">Dashboard</a>
-        <a href="admin.empresas.html" id="nav-users" class="nav-item">Gestión de Empresas</a>
+        <a href="admin.empresas.html" id="nav-users" class="nav-item">Empresas</a>
+        <a href="admin.cotizaciones.html" id="nav-cotizaciones" class="nav-item">Cotizaciones</a>
+        <a href="admin.pedidos.html" id="nav-pedidos" class="nav-item active">Pedidos</a>
+        <a href="admin.leads.html" id="nav-leads" class="nav-item">Leads</a>
+        <a href="admin.sellers.html" id="nav-sellers" class="nav-item">Fabricantes</a>
         <a href="admin.studio.html" id="nav-studio" class="nav-item">DS Hub</a>
-        <a href="admin.sellers.html" id="nav-sellers" class="nav-item">Gestión de Fabricantes</a>
-        <a href="admin.cotizaciones.html" id="nav-cotizaciones" class="nav-item">Gestión de Cotizaciones</a>
-        <a href="admin.pedidos.html" id="nav-pedidos" class="nav-item active">Gestión de Pedidos</a>
-        <a href="admin.leads.html" id="nav-leads" class="nav-item">Gestión de Leads</a>
-        <a href="admin.facturas.html" class="nav-item">Facturación</a>
-        <a href="admin.blog.html" id="nav-blog" class="nav-item">Gestión de Blog</a>
-        <a href="#" class="nav-item">Logs de Sistema</a>
-        <a href="#" class="nav-item">Seguridad</a>
+        <a href="admin.blog.html" id="nav-blog" class="nav-item">Blog</a>
       </nav>
     </aside>
 
@@ -688,7 +685,7 @@
         renderOrdersTable();
       } catch (err) {
         console.error('Error cargando pedidos:', err);
-        tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: #EF4444; padding: 2rem;">Error al cargar pedidos. Asegúrate de haber ejecutado la migración de pedidos en Supabase.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: #EF4444; padding: 2rem;">No se pudieron cargar los pedidos. Recarga la página.</td></tr>';
       }
     }
 

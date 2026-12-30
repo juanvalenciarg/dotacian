@@ -104,7 +104,14 @@
   }
 
   async function sendCode() {
-    const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+    // La función "cuentas" comprueba el correo y le crea su cuenta: el registro público está cerrado
+    const { error: denied } = await sb.functions.invoke('cuentas', { body: { action: 'dot_acceso', slug, email } });
+    if (denied) {
+      const res = denied.context instanceof Response ? denied.context : null;
+      const body = res && await res.json().catch(() => null);
+      throw Object.assign(new Error((body && body.error) || denied.message), body && body.error && res.status < 500 ? { code: 'P0001' } : {});
+    }
+    const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
     if (error) throw error;
     step = 'codigo';
   }

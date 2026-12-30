@@ -550,16 +550,13 @@
       </div>
       <nav class="sidebar-nav">
         <a href="admin.html" id="nav-dashboard" class="nav-item">Dashboard</a>
-        <a href="admin.empresas.html" id="nav-users" class="nav-item active">Gestión de Empresas</a>
+        <a href="admin.empresas.html" id="nav-users" class="nav-item active">Empresas</a>
+        <a href="admin.cotizaciones.html" id="nav-cotizaciones" class="nav-item">Cotizaciones</a>
+        <a href="admin.pedidos.html" id="nav-pedidos" class="nav-item">Pedidos</a>
+        <a href="admin.leads.html" id="nav-leads" class="nav-item">Leads</a>
+        <a href="admin.sellers.html" id="nav-sellers" class="nav-item">Fabricantes</a>
         <a href="admin.studio.html" id="nav-studio" class="nav-item">DS Hub</a>
-        <a href="admin.sellers.html" id="nav-sellers" class="nav-item">Gestión de Fabricantes</a>
-        <a href="admin.cotizaciones.html" id="nav-cotizaciones" class="nav-item">Gestión de Cotizaciones</a>
-        <a href="admin.pedidos.html" id="nav-pedidos" class="nav-item">Gestión de Pedidos</a>
-        <a href="admin.leads.html" id="nav-leads" class="nav-item">Gestión de Leads</a>
-        <a href="admin.facturas.html" class="nav-item">Facturación</a>
-        <a href="admin.blog.html" id="nav-blog" class="nav-item">Gestión de Blog</a>
-        <a href="#" class="nav-item">Logs de Sistema</a>
-        <a href="#" class="nav-item">Seguridad</a>
+        <a href="admin.blog.html" id="nav-blog" class="nav-item">Blog</a>
       </nav>
     </aside>
 
@@ -626,10 +623,11 @@
           </div>
           <div class="search-container">
             <div class="search-input-group">
-              <label for="searchEmail">Buscar administrador por correo electrónico</label>
-              <input type="email" id="searchEmail" class="search-input" placeholder="ejemplo@correo.com">
+              <label for="searchCompany">Buscar empresa</label>
+              <input type="search" id="searchCompany" class="search-input" placeholder="Nombre de la empresa" autocomplete="off"
+                oninput="searchCompanies()" onkeydown="if (event.key === 'Enter') searchCompanies()">
             </div>
-            <button class="btn btn-primary" onclick="searchAdminByEmail()" id="btnSearch">Buscar</button>
+            <button class="btn btn-primary" onclick="searchCompanies()" id="btnSearch">Buscar</button>
           </div>
 
           <!-- Tabla de empresas -->
@@ -643,7 +641,7 @@
                   <th>País</th>
                   <th># Administradores</th>
                   <th>Fecha de Creación</th>
-                  <th>Dot</th>
+                  <th id="dotHead">Dot</th>
                 </tr>
               </thead>
               <tbody id="companiesTableBody">
@@ -802,16 +800,16 @@
                 </div>
                 <div class="form-grid">
                   <div class="form-group">
-                    <label>Cotizaciones Realizadas</label>
+                    <label>Cotizaciones</label>
                     <div id="viewQuotesCount" onclick="openDetailsModal('quotes')"
                       style="font-weight: 700; color: var(--color-cyan); font-size: 1.1rem; cursor: pointer; text-decoration: underline;"
                       title="Ver cotizaciones">0</div>
                   </div>
                   <div class="form-group">
-                    <label>Órdenes de Compra</label>
+                    <label>Pedidos</label>
                     <div id="viewOrdersCount" onclick="openDetailsModal('orders')"
                       style="font-weight: 700; color: var(--color-brand-primary); font-size: 1.1rem; cursor: pointer; text-decoration: underline;"
-                      title="Ver órdenes de compra">0</div>
+                      title="Ver pedidos">0</div>
                   </div>
                   <div class="form-group">
                     <label>Roles Activos</label>
@@ -909,12 +907,8 @@
           <label>Correo Electrónico (Acceso)</label>
           <input type="email" id="newClientEmail" class="form-control" required>
         </div>
-        <div class="form-group" style="margin-bottom: 1.5rem;">
-          <label>Contraseña Provisoria</label>
-          <input type="text" id="newClientPassword" class="form-control" minlength="6" required>
-        </div>
-        <button type="submit" id="btnCreateClient" class="btn btn-primary" style="width: 100%;">Crear
-          Empresa</button>
+        <p class="ncg-help" style="margin-bottom: 1.25rem;">Recibirá un enlace personal para crear su contraseña. Vence en 7 días.</p>
+        <button type="submit" id="btnCreateClient" class="btn btn-primary" style="width: 100%;">Crear empresa e invitación</button>
       </form>
     </div>
   </div>
@@ -954,12 +948,8 @@
             <label>Correo Electrónico (Acceso)</label>
             <input type="email" id="addAdminEmail" class="form-control" required>
           </div>
-          <div class="form-group" style="margin-bottom: 1.5rem;">
-            <label>Contraseña Provisoria</label>
-            <input type="text" id="addAdminPassword" class="form-control" minlength="6" required>
-          </div>
-          <button type="submit" id="btnCreateAdmin" class="btn btn-primary" style="width: 100%;">Crear y
-            Vincular</button>
+          <p class="ncg-help" style="margin-bottom: 1.25rem;">Recibirá un enlace personal para crear su contraseña. Vence en 7 días.</p>
+          <button type="submit" id="btnCreateAdmin" class="btn btn-primary" style="width: 100%;">Crear invitación</button>
         </form>
       </div>
 
@@ -1148,6 +1138,7 @@
   <div class="toast-container" id="toast-container"></div>
 
   <script src="assets/js/utils.js?v=5"></script>
+  <script src="assets/js/admin-invitaciones.js?v=1"></script>
   <script src="assets/js/industries.js?v=1"></script>
   <script src="assets/js/studio-renders.js?v=4"></script>
   <script>
@@ -1189,17 +1180,18 @@
     async function loadAllCompanies() {
       const tbody = document.getElementById('companiesTableBody');
       try {
-        const [companiesRes, usersRes, dotRes] = await Promise.all([
+        const [companiesRes, usersRes, dotRes, invites] = await Promise.all([
           _supabase.from('company_profile').select('*').order('company_name', { ascending: true }),
           _supabase.from('company_user').select('*'),
-          _supabase.rpc('admin_dot_companies')
+          _supabase.rpc('admin_dot_companies'),
+          Invitaciones.pending(_supabase)
         ]);
 
         if (companiesRes.error) throw companiesRes.error;
         if (usersRes.error) throw usersRes.error;
 
         const companies = companiesRes.data || [];
-        const users = usersRes.data || [];
+        const users = (usersRes.data || []).map(u => ({ ...u, invite_expires: invites[u.id] }));
 
         allCompanies = companies.map(c => ({
           ...c,
@@ -1208,6 +1200,8 @@
         // Sin supabase_migration_dot_admin.sql no hay a quién habilitar: la tabla sigue funcionando
         if (dotRes.error) console.warn('No se cargó el estado de Dot:', dotRes.error.message);
         dotCompanies = dotRes.error ? null : dotRes.data;
+
+        document.getElementById('dotHead').hidden = !dotCompanies;
 
         renderCompaniesTable(allCompanies);
 
@@ -1225,12 +1219,14 @@
     function renderCompaniesTable(list) {
       const tbody = document.getElementById('companiesTableBody');
       if (!list || list.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align: center;">No hay empresas registradas.</td></tr>`;
+        const filtering = (document.getElementById('searchCompany')?.value || '').trim() !== '';
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align: center;">${filtering ? 'Ninguna empresa coincide con la búsqueda.' : 'No hay empresas registradas.'}</td></tr>`;
         return;
       }
 
       tbody.innerHTML = '';
-      list.forEach((company, index) => {
+      list.forEach((company) => {
+        const index = allCompanies.indexOf(company);
         const tr = document.createElement('tr');
         tr.onclick = () => openCompanyDetail(company);
         tr.innerHTML = `
@@ -1244,9 +1240,9 @@
           <td><span style="font-weight: 600; color: #475569;">${company.country || 'N/A'}</span></td>
           <td><span style="font-weight: 700; color: #0F172A;">${company.admins.length}</span></td>
           <td>${formatDateShort(company.created_at)}</td>
-          <td></td>
+          ${dotCompanies ? '<td></td>' : ''}
         `;
-        tr.lastElementChild.append(dotControl(company));
+        if (dotCompanies) tr.lastElementChild.append(dotControl(company));
         tbody.appendChild(tr);
       });
     }
@@ -1266,7 +1262,7 @@
       });
     }
 
-    // -------- Búsqueda de administrador por correo --------
+    // -------- Búsqueda de empresas --------
 
     async function findUserByEmail(email) {
       const { data, error } = await _supabase
@@ -1278,48 +1274,17 @@
       return data;
     }
 
-    function resolveCompanyForUser(userRow) {
-      if (!userRow) return null;
-      // Dueño: existe una empresa cuyo id es exactamente el id de este usuario
-      let company = allCompanies.find(c => c.id === userRow.id);
-      if (company) return company;
-      if (userRow.company_id) {
-        company = allCompanies.find(c => c.id === userRow.company_id);
-        if (company) return company;
-      }
-      return null;
+    // Filtra el listado por nombre de empresa (sin distinguir mayúsculas ni acentos)
+    function normalizeText(t) {
+      return String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
     }
 
-    async function searchAdminByEmail() {
-      const email = document.getElementById('searchEmail').value.trim();
-      if (!email) {
-        showToast('Atención', 'Por favor ingresa un correo.', 'error');
-        return;
-      }
-
-      const btn = document.getElementById('btnSearch');
-      btn.textContent = 'Buscando...';
-      btn.disabled = true;
-
-      try {
-        const userRow = await findUserByEmail(email);
-        if (!userRow) {
-          showToast('No encontrado', 'No se encontró ningún administrador con ese correo.', 'error');
-          return;
-        }
-        const company = resolveCompanyForUser(userRow);
-        if (!company) {
-          showToast('Sin empresa', 'Este usuario no tiene una empresa asignada todavía.', 'error');
-          return;
-        }
-        openCompanyDetail(company);
-      } catch (err) {
-        console.error("Error buscando administrador:", err);
-        showToast('Error', 'Hubo un error en la búsqueda.', 'error');
-      } finally {
-        btn.textContent = 'Buscar';
-        btn.disabled = false;
-      }
+    function searchCompanies() {
+      const q = normalizeText(document.getElementById('searchCompany').value);
+      const list = q
+        ? allCompanies.filter(c => normalizeText(c.company_name).includes(q))
+        : allCompanies;
+      renderCompaniesTable(list);
     }
 
     // -------- Ficha y Drawer de Empresa --------
@@ -1329,7 +1294,6 @@
     // (Solicitudes → Enlace para las áreas).
 
     function dotControl(company) {
-      if (!dotCompanies) return document.createTextNode('No disponible');
       const dot = dotCompanies.find(d => d.company_id === company.id);
       const on = !!(dot && dot.allowed);
       const box = document.createElement('div');
@@ -1427,10 +1391,10 @@
 
       const companyId = company.id;
 
-      _supabase.from('company_quotes_requests').select('*', { count: 'exact', head: true }).eq('company_id', companyId)
-        .then(({ count }) => { document.getElementById('viewQuotesCount').textContent = count || 0; });
-      _supabase.from('company_purchase_orders').select('*', { count: 'exact', head: true }).eq('company_id', companyId)
-        .then(({ count }) => { document.getElementById('viewOrdersCount').textContent = count || 0; });
+      loadCompanyActivity(companyId, 'quotes').then(l => { document.getElementById('viewQuotesCount').textContent = l.length; })
+        .catch(() => { document.getElementById('viewQuotesCount').textContent = '--'; });
+      loadCompanyActivity(companyId, 'orders').then(l => { document.getElementById('viewOrdersCount').textContent = l.length; })
+        .catch(() => { document.getElementById('viewOrdersCount').textContent = '--'; });
       _supabase.from('role_definition').select('*', { count: 'exact', head: true }).eq('company_id', companyId)
         .then(({ count }) => { document.getElementById('viewActiveRoles').textContent = count || 0; });
       _supabase.from('company_employees').select('*', { count: 'exact', head: true }).eq('company_id', companyId)
@@ -1517,11 +1481,13 @@
         return `
           <div class="admin-row">
             <div class="admin-info">
-              <div class="admin-name">${admin.first_name || ''} ${admin.last_name || ''} ${isOwner ? '<span class="badge-owner">Dueño</span>' : ''}</div>
+              <div class="admin-name">${admin.first_name || ''} ${admin.last_name || ''} ${isOwner ? '<span class="badge-owner">Dueño</span>' : ''}${Invitaciones.badge(admin.invite_expires)}</div>
               <div class="admin-email">${admin.email}</div>
             </div>
             <div class="admin-actions">
-              <button onclick="resetPasswordFor('${admin.email.replace(/'/g, "\\'")}')">Contraseña</button>
+              ${admin.invite_expires
+                ? `<button onclick="renewInvite('${admin.id}', this)">Nuevo enlace</button>`
+                : `<button onclick="resetPasswordFor('${admin.email.replace(/'/g, "\\'")}')">Contraseña</button>`}
               ${isOwner ? '' : `
                 <button onclick="detachAdmin('${admin.id}')">Quitar</button>
                 <button class="danger" onclick="deleteAdminAccount('${admin.id}')">Eliminar</button>
@@ -1621,6 +1587,12 @@
       }
     }
 
+    // Enlace de activación nuevo; el anterior deja de servir
+    async function renewInvite(userId, button) {
+      try { await Invitaciones.renew(_supabase, userId, button); }
+      catch (err) { showToast('Error', err.message, 'error'); }
+    }
+
     function resetPasswordFor(email) {
       if (!email) return;
       showConfirmDialog({
@@ -1695,6 +1667,18 @@
 
     // -------- Detalles de actividad (Cotizaciones / Órdenes / Roles / Empleados) --------
 
+    // Cotizaciones y pedidos de la empresa, los mismos de sus secciones del menú
+    async function loadCompanyActivity(companyId, type) {
+      const { data, error } = await _supabase.rpc(type === 'quotes' ? 'admin_list_dot_quote_requests' : 'admin_list_orders');
+      if (error) throw error;
+      return (data || []).filter(r => r.company_id === companyId);
+    }
+
+    const ACTIVITY_LABELS = {
+      nueva: 'Nueva', pendiente: 'Nueva', en_proceso: 'En proceso', generado: 'En proceso', entregada: 'Entregada', aprobada: 'Aprobada', rechazada: 'Rechazada',
+      confirmado: 'Confirmado', muestras: 'Muestras', produccion: 'En producción', calidad: 'Control de calidad', despachado: 'Despachado', entregado: 'Entregado', cancelado: 'Cancelado'
+    };
+
     async function openDetailsModal(type) {
       if (!currentCompanyRecord) return;
       const companyId = currentCompanyRecord.id;
@@ -1707,103 +1691,20 @@
       body.innerHTML = '<p style="text-align: center; color: #64748b; padding: 3rem;">Cargando información...</p>';
 
       try {
-        if (type === 'quotes') {
-          title.textContent = 'Detalle de Cotizaciones';
-          const { data, error } = await _supabase.from('company_quotes_requests')
-            .select('*').eq('company_id', companyId).order('created_at', { ascending: false });
-          if (error) throw error;
-
-          if (!data || data.length === 0) {
-            body.innerHTML = '<p style="text-align: center; color: #64748b; padding: 3rem;">No hay cotizaciones registradas.</p>';
+        if (type === 'quotes' || type === 'orders') {
+          const isQuote = type === 'quotes';
+          title.textContent = isQuote ? 'Cotizaciones' : 'Pedidos';
+          const rows = await loadCompanyActivity(companyId, type);
+          if (rows.length === 0) {
+            body.innerHTML = `<p style="text-align: center; color: #64748b; padding: 3rem;">${isQuote ? 'No hay cotizaciones registradas.' : 'No hay pedidos registrados.'}</p>`;
             return;
           }
-
-          let tableHTML = `<table class="users-table" style="width: 100%; border-collapse: collapse;">
-            <thead style="position: sticky; top: 0; background: #f8fafc;"><tr><th style="padding:1rem; text-align:left;">Fecha</th><th style="padding:1rem; text-align:left;">No. Cotización</th><th style="padding:1rem; text-align:left;">Producto</th><th style="padding:1rem; text-align:left;">Cantidad</th><th style="padding:1rem; text-align:left;">Valor</th><th style="padding:1rem; text-align:left;">Estado</th></tr></thead><tbody>`;
-
-          data.forEach(q => {
-            const date = formatDateShort(q.created_at);
-            const statusColor = q.status === 'pending' ? '#D97706' : (q.status === 'approved' ? '#10B981' : '#64748B');
-            const total = q.total_amount ? `$${q.total_amount.toLocaleString()}` : 'Por definir';
-
-            let rawItems = [];
-            if (q.items) rawItems = q.items;
-            else if (q.sizes && q.sizes.items) rawItems = q.sizes.items;
-
-            let itemsHtml = '<p style="margin:0; color:#94A3B8;">No hay detalle de productos estructurados.</p>';
-            if (rawItems.length > 0) {
-              itemsHtml = '<ul style="margin: 0; padding-left: 1.2rem; list-style-type: disc;">';
-              rawItems.forEach(it => {
-                itemsHtml += `<li><strong>${it.qty || it.quantity || 1}x</strong> ${it.name || it.product_name || 'Producto'} ${it.size ? '(Talla: ' + it.size + ')' : ''} ${it.unit_price ? ' - $' + it.unit_price.toLocaleString() : ''}</li>`;
-              });
-              itemsHtml += '</ul>';
-            }
-
-            tableHTML += `<tr style="border-bottom: 1px solid #E2E8F0; cursor: pointer;" onclick="toggleTxDetail('tx-detail-quote-${q.id}')" onmouseover="this.style.background='#F8FAFC'" onmouseout="this.style.background='transparent'">
-              <td style="padding:1rem;">${date}</td>
-              <td style="padding:1rem; font-weight: 600;">${q.quote_number || q.id.split('-')[0]}</td>
-              <td style="padding:1rem;">${q.product_name || 'N/A'}</td>
-              <td style="padding:1rem;">${q.quantity || 0}</td>
-              <td style="padding:1rem; font-weight: 600;">${total}</td>
-              <td style="padding:1rem;"><span style="color: ${statusColor}; text-transform: capitalize; font-weight: 700; font-size: 0.8rem; background: ${statusColor}1A; padding: 4px 8px; border-radius: 4px;">${q.status || 'N/A'}</span></td>
-            </tr>
-            <tr id="tx-detail-quote-${q.id}" style="display: none; background: #F8FAFC;">
-              <td colspan="6" style="padding: 1.5rem;">
-                <div style="font-size: 0.85rem; color: #475569; background: white; padding: 1rem; border-radius: 0.5rem; border: 1px solid #E2E8F0;">
-                  <strong style="display:block; margin-bottom: 0.5rem; color: #0F172A;">Detalle de la Cotización</strong>
-                  ${itemsHtml}
-                </div>
-              </td>
-            </tr>`;
-          });
-          tableHTML += `</tbody></table>`;
-          body.innerHTML = tableHTML;
-        }
-        else if (type === 'orders') {
-          title.textContent = 'Órdenes de Compra';
-          const { data, error } = await _supabase.from('company_purchase_orders')
-            .select('*').eq('company_id', companyId).order('created_at', { ascending: false });
-          if (error) throw error;
-
-          if (!data || data.length === 0) {
-            body.innerHTML = '<p style="text-align: center; color: #64748b; padding: 3rem;">No hay órdenes registradas.</p>';
-            return;
-          }
-
-          let tableHTML = `<table class="users-table" style="width: 100%; border-collapse: collapse;">
-            <thead style="position: sticky; top: 0; background: #f8fafc;"><tr><th style="padding:1rem; text-align:left;">Fecha</th><th style="padding:1rem; text-align:left;">ID de Orden</th><th style="padding:1rem; text-align:left;">Cantidad</th><th style="padding:1rem; text-align:left;">Valor</th><th style="padding:1rem; text-align:left;">Estado</th></tr></thead><tbody>`;
-          data.forEach(o => {
-            const date = formatDateShort(o.created_at);
-            const total = o.total_amount ? `$${o.total_amount.toLocaleString()}` : 'N/A';
-            const qty = (o.items || []).reduce((acc, it) => acc + (it.qty || it.quantity || 1), 0);
-
-            let itemsHtml = '<p style="margin:0; color:#94A3B8;">No hay detalle de productos para mostrar.</p>';
-            if (o.items && o.items.length > 0) {
-              itemsHtml = '<ul style="margin: 0; padding-left: 1.2rem; list-style-type: disc;">';
-              o.items.forEach(it => {
-                itemsHtml += `<li><strong>${it.qty || it.quantity || 1}x</strong> ${it.name || it.product_name || 'Producto'} ${it.size ? '(Talla: ' + it.size + ')' : ''} ${it.unit_price ? ' - $' + it.unit_price.toLocaleString() : ''}</li>`;
-              });
-              itemsHtml += '</ul>';
-            }
-
-            tableHTML += `<tr style="border-bottom: 1px solid #E2E8F0; cursor: pointer;" onclick="toggleTxDetail('tx-detail-order-${o.id}')" onmouseover="this.style.background='#F8FAFC'" onmouseout="this.style.background='transparent'">
-              <td style="padding:1rem;">${date}</td>
-              <td style="padding:1rem; font-weight: 600;">${o.po_number || o.order_number || o.id.split('-')[0]}</td>
-              <td style="padding:1rem;">${qty}</td>
-              <td style="padding:1rem; font-weight: 600;">${total}</td>
-              <td style="padding:1rem; text-transform: capitalize; font-weight: 600;">${o.status || 'N/A'}</td>
-            </tr>
-            <tr id="tx-detail-order-${o.id}" style="display: none; background: #F8FAFC;">
-              <td colspan="5" style="padding: 1.5rem;">
-                <div style="font-size: 0.85rem; color: #475569; background: white; padding: 1rem; border-radius: 0.5rem; border: 1px solid #E2E8F0;">
-                  <strong style="display:block; margin-bottom: 0.5rem; color: #0F172A;">Detalle de la Orden</strong>
-                  ${itemsHtml}
-                </div>
-              </td>
-            </tr>`;
-          });
-          tableHTML += `</tbody></table>`;
-          body.innerHTML = tableHTML;
+          const number = r => { const n = isQuote ? r.quote_number : r.order_number; return n ? `${isQuote ? 'COT' : 'PED'}-${String(n).padStart(4, '0')}` : '—'; };
+          body.innerHTML = `<table class="users-table" style="width: 100%;">
+            <thead><tr><th>Fecha</th><th>Número</th><th>Estado</th></tr></thead>
+            <tbody>${rows.map(r => `<tr style="cursor: default;"><td>${formatDateShort(r.created_at)}</td><td style="font-weight: 600;">${number(r)}</td><td>${ACTIVITY_LABELS[isQuote ? r.status : r.stage] || '—'}</td></tr>`).join('')}</tbody>
+          </table>
+          <p style="text-align: right; margin: 1rem;"><a href="${isQuote ? 'admin.cotizaciones.html' : 'admin.pedidos.html'}" style="color: #0E7490; font-weight: 600;">Ver todo en ${isQuote ? 'Cotizaciones' : 'Pedidos'}</a></p>`;
         }
         else if (type === 'roles') {
           title.textContent = 'Roles Registrados';
@@ -2066,79 +1967,32 @@
       const fName = document.getElementById('newClientFirstName').value.trim();
       const lName = document.getElementById('newClientLastName').value.trim();
       const email = document.getElementById('newClientEmail').value.trim();
-      const password = document.getElementById('newClientPassword').value;
       const btn = document.getElementById('btnCreateClient');
 
       btn.disabled = true;
       btn.textContent = 'Creando...';
 
       try {
-        // Instancia secundaria temporal para no interferir con la sesión del Admin
-        const tempClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-          auth: {
-            storageKey: 'dotacian-temp-signup',
-            persistSession: false,
-            autoRefreshToken: false,
-            detectSessionInUrl: false
-          }
+        // La función "cuentas" crea la cuenta, la empresa y sus prendas: todo o nada.
+        const invite = await Invitaciones.call(_supabase, {
+          action: 'invitar_empresa',
+          company: { name: companyName, industry, country, garments: garmentKeys },
+          person: { first: fName, last: lName, email }
         });
 
-        const { data, error } = await tempClient.auth.signUp({
-          email: email,
-          password: password,
-          options: {
-            data: { first_name: fName, last_name: lName }
-          }
-        });
-
-        if (error) {
-          if (error.message && error.message.toLowerCase().includes('already registered')) {
-            throw new Error('Ese correo ya tiene una cuenta registrada. Usa un correo distinto para el primer administrador.');
-          }
-          throw error;
-        }
-
-        if (data && data.user) {
-          const newUserId = data.user.id;
-
-          // company_user/company_profile se crean vía RPC (SECURITY DEFINER) porque
-          // la sesión de staff no puede escribir filas de otro usuario bajo RLS.
-          const { error: rpcError } = await _supabase.rpc('admin_create_company', {
-            p_owner_id: newUserId,
-            p_company_name: companyName,
-            p_industry: industry,
-            p_country: country,
-            p_first_name: fName,
-            p_last_name: lName,
-            p_email: email
-          });
-
-          if (rpcError) throw rpcError;
-
-          // Prendas que podrá diseñar en Dotacian Studio (sin ninguna: solo la camiseta básica).
-          if (garmentKeys.length) {
-            const { error: garmentsError } = await _supabase
-              .from('studio_company_garments')
-              .insert(garmentKeys.map(key => ({ company_id: newUserId, garment_key: key })));
-            if (garmentsError) {
-              console.error('Error guardando prendas de la empresa:', garmentsError);
-              showToast('Atención', 'La empresa se creó, pero no se guardaron sus prendas. Habilítalas desde DS Hub.', 'error');
-            }
-          }
-
-          showToast('Éxito', 'Empresa creada correctamente.', 'success');
-          closeNewCompanyModal();
-          await loadAllCompanies();
-          const created = allCompanies.find(c => c.id === newUserId);
-          if (created) openCompanyDrawer(created);
-        }
+        showToast('Éxito', 'Empresa creada. Falta enviar la invitación.', 'success');
+        closeNewCompanyModal();
+        Invitaciones.share(invite); // la llave solo se ve una vez: primero el enlace, luego la lista
+        await loadAllCompanies();
+        const created = allCompanies.find(c => c.id === invite.user_id);
+        if (created) openCompanyDrawer(created);
 
       } catch (err) {
         console.error("Error creando empresa:", err);
         showToast('Error', err.message || 'No se pudo crear la empresa', 'error');
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Crear Empresa';
+        btn.textContent = 'Crear empresa e invitación';
       }
     }
 
@@ -2178,60 +2032,31 @@
       const fName = document.getElementById('addAdminFirstName').value.trim();
       const lName = document.getElementById('addAdminLastName').value.trim();
       const email = document.getElementById('addAdminEmail').value.trim();
-      const password = document.getElementById('addAdminPassword').value;
       const btn = document.getElementById('btnCreateAdmin');
 
       btn.disabled = true;
       btn.textContent = 'Creando...';
 
       try {
-        const tempClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-          auth: {
-            storageKey: 'dotacian-temp-signup-admin',
-            persistSession: false,
-            autoRefreshToken: false,
-            detectSessionInUrl: false
-          }
+        const companyId = currentCompanyRecord.id;
+        const invite = await Invitaciones.call(_supabase, {
+          action: 'invitar_admin',
+          company_id: companyId,
+          person: { first: fName, last: lName, email }
         });
 
-        const { data, error } = await tempClient.auth.signUp({
-          email: email,
-          password: password,
-          options: { data: { first_name: fName, last_name: lName } }
-        });
-
-        if (error) {
-          if (error.message && error.message.toLowerCase().includes('already registered')) {
-            throw new Error('Ese correo ya tiene una cuenta registrada. Usa la pestaña "Vincular Existente" para agregarlo como administrador.');
-          }
-          throw error;
-        }
-
-        if (data && data.user) {
-          // company_user se crea vía RPC (SECURITY DEFINER) porque la sesión de
-          // staff no puede escribir la fila de otro usuario bajo RLS.
-          const { error: rpcError } = await _supabase.rpc('admin_create_company_admin', {
-            p_user_id: data.user.id,
-            p_company_id: currentCompanyRecord.id,
-            p_first_name: fName,
-            p_last_name: lName,
-            p_email: email
-          });
-
-          if (rpcError) throw rpcError;
-
-          showToast('Éxito', 'Administrador agregado a la empresa.', 'success');
-          closeAddAdminModal();
-          await loadAllCompanies();
-          const refreshed = allCompanies.find(c => c.id === currentCompanyRecord.id);
-          if (refreshed) { currentCompanyRecord = refreshed; openCompanyDrawer(refreshed); }
-        }
+        showToast('Éxito', 'Administrador agregado. Falta enviar la invitación.', 'success');
+        closeAddAdminModal();
+        Invitaciones.share(invite);
+        await loadAllCompanies();
+        const refreshed = allCompanies.find(c => c.id === companyId);
+        if (refreshed) { currentCompanyRecord = refreshed; openCompanyDrawer(refreshed); }
       } catch (err) {
         console.error("Error creando administrador:", err);
         showToast('Error', err.message || 'No se pudo crear el administrador', 'error');
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Crear y Vincular';
+        btn.textContent = 'Crear invitación';
       }
     }
 

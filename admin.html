@@ -197,6 +197,8 @@
       font-size: 1.25rem;
     }
 
+    .metric-note { font-size: 0.75rem; color: #64748B; margin-top: 0.5rem; }
+
     .status-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -264,16 +266,13 @@
       </div>
       <nav class="sidebar-nav">
         <a href="admin.html" id="nav-dashboard" class="nav-item active">Dashboard</a>
-        <a href="admin.empresas.html" id="nav-users" class="nav-item">Gestión de Empresas</a>
+        <a href="admin.empresas.html" id="nav-users" class="nav-item">Empresas</a>
+        <a href="admin.cotizaciones.html" id="nav-cotizaciones" class="nav-item">Cotizaciones</a>
+        <a href="admin.pedidos.html" id="nav-pedidos" class="nav-item">Pedidos</a>
+        <a href="admin.leads.html" id="nav-leads" class="nav-item">Leads</a>
+        <a href="admin.sellers.html" id="nav-sellers" class="nav-item">Fabricantes</a>
         <a href="admin.studio.html" id="nav-studio" class="nav-item">DS Hub</a>
-        <a href="admin.sellers.html" id="nav-sellers" class="nav-item">Gestión de Fabricantes</a>
-        <a href="admin.cotizaciones.html" id="nav-cotizaciones" class="nav-item">Gestión de Cotizaciones</a>
-        <a href="admin.pedidos.html" id="nav-pedidos" class="nav-item">Gestión de Pedidos</a>
-        <a href="admin.leads.html" id="nav-leads" class="nav-item">Gestión de Leads</a>
-        <a href="admin.facturas.html" class="nav-item">Facturación</a>
-        <a href="admin.blog.html" id="nav-blog" class="nav-item">Gestión de Blog</a>
-        <a href="#" class="nav-item">Logs de Sistema</a>
-        <a href="#" class="nav-item">Seguridad</a>
+        <a href="admin.blog.html" id="nav-blog" class="nav-item">Blog</a>
       </nav>
     </aside>
 
@@ -346,55 +345,39 @@
           <div class="metrics-grid">
             <div class="metric-card" style="cursor: pointer;" onclick="window.location.href='admin.empresas.html'">
               <div class="metric-header">
-                <span>Clientes</span>
+                <span>Empresas</span>
                 <div class="metric-icon">🏢</div>
               </div>
-              <div class="metric-value" id="count-users">--</div>
-              <div
-                style="font-size: 0.75rem; color: var(--color-primary); margin-top: 0.5rem; display: flex; align-items: center; gap: 0.25rem;">
-                Ir a Gestión de Empresas <span style="font-size: 0.8rem;">→</span>
-              </div>
+              <div class="metric-value" id="count-companies">--</div>
+              <div class="metric-note" id="note-companies">&nbsp;</div>
             </div>
-
-            <div class="metric-card" style="cursor: pointer;" onclick="window.location.href='admin.sellers.html'">
-              <div class="metric-header">
-                <span>Fabricantes</span>
-                <div class="metric-icon">🏭</div>
-              </div>
-              <div class="metric-value" id="count-sellers">--</div>
-              <div
-                style="font-size: 0.75rem; color: var(--color-primary); margin-top: 0.5rem; display: flex; align-items: center; gap: 0.25rem;">
-                Ir a Gestión de Fabricantes <span style="font-size: 0.8rem;">→</span>
-              </div>
-            </div>
-
-            <div class="metric-card">
-              <div class="metric-header">
-                <span>Catálogo Global</span>
-                <div class="metric-icon">👕</div>
-              </div>
-              <div class="metric-value" id="count-catalog">--</div>
-            </div>
-
-            <div class="metric-card">
+            <div class="metric-card" style="cursor: pointer;" onclick="window.location.href='admin.cotizaciones.html'">
               <div class="metric-header">
                 <span>Cotizaciones</span>
                 <div class="metric-icon">📄</div>
               </div>
               <div class="metric-value" id="count-quotes">--</div>
+              <div class="metric-note" id="note-quotes">&nbsp;</div>
             </div>
-
-            <div class="metric-card">
+            <div class="metric-card" style="cursor: pointer;" onclick="window.location.href='admin.pedidos.html'">
               <div class="metric-header">
-                <span>Órdenes Totales</span>
+                <span>Pedidos</span>
                 <div class="metric-icon">📦</div>
               </div>
               <div class="metric-value" id="count-orders">--</div>
+              <div class="metric-note" id="note-orders">&nbsp;</div>
+            </div>
+            <div class="metric-card" style="cursor: pointer;" onclick="window.location.href='admin.leads.html'">
+              <div class="metric-header">
+                <span>Leads</span>
+                <div class="metric-icon">👋</div>
+              </div>
+              <div class="metric-value" id="count-leads">--</div>
+              <div class="metric-note" id="note-leads">&nbsp;</div>
             </div>
           </div>
 
-          <h2 style="font-family: 'Outfit', sans-serif; font-size: 1.25rem; color: #fff; margin-bottom: 1rem;">Estado
-            de Órdenes de Compra</h2>
+          <h2 style="font-family: 'Outfit', sans-serif; font-size: 1.25rem; color: #fff; margin-bottom: 1rem;">Pedidos por etapa</h2>
           <div class="status-grid" id="orders-status-container">
             <div style="color: #64748B; font-size: 0.875rem;">Cargando estados...</div>
           </div>
@@ -498,55 +481,43 @@
       loadDashboardMetrics(startDate, endDate);
     }
 
-    // Lógica del Dashboard utilizando RPC para saltar el RLS
+    // Etapas de company_orders (las mismas de admin.pedidos.html)
+    const ORDER_STAGES = [
+      ['confirmado', 'Confirmado', 'pending'], ['muestras', 'Muestras', 'pending'], ['produccion', 'En producción', 'production'],
+      ['calidad', 'Control de calidad', 'production'], ['despachado', 'Despachado', 'shipped'], ['entregado', 'Entregado', 'delivered'],
+      ['cancelado', 'Cancelado', '']
+    ];
+
     async function loadDashboardMetrics(startDate = null, endDate = null) {
-      try {
-        const { data, error } = await _supabase.rpc('get_admin_dashboard_metrics', {
-          p_start_date: startDate,
-          p_end_date: endDate
-        });
+      const from = startDate ? new Date(startDate) : null;
+      const to = endDate ? new Date(endDate) : null;
+      const inRange = r => (!from || new Date(r.created_at) >= from) && (!to || new Date(r.created_at) <= to);
 
-        if (error) {
-          console.error("Error al ejecutar RPC de métricas:", error);
-          showToast('Error', 'No se pudieron cargar las métricas. ¿Actualizaste la función en Supabase?', 'error');
-          return;
-        }
+      const results = await Promise.all([
+        _supabase.from('company_profile').select('id, created_at'),
+        _supabase.rpc('admin_list_dot_quote_requests'),
+        _supabase.rpc('admin_list_orders'),
+        _supabase.from('leads_dotacian').select('id, status, created_at')
+      ]);
+      const failed = results.filter(r => r.error);
+      failed.forEach(r => console.error('Dashboard:', r.error));
+      if (failed.length) showToast('Error', 'No se pudieron cargar todos los datos. Recarga la página.', 'error');
+      // null = no se pudo leer: se muestra "--" y no un 0 falso
+      const [companies, quotes, orders, leads] = results.map(r => r.error ? null : (r.data || []).filter(inRange));
 
-        // Poblar métricas globales
-        document.getElementById('count-users').textContent = data.users || 0;
-        document.getElementById('count-sellers').textContent = data.sellers || 0;
-        document.getElementById('count-catalog').textContent = data.catalog || 0;
-        document.getElementById('count-quotes').textContent = data.quotes || 0;
-        document.getElementById('count-orders').textContent = data.orders || 0;
+      const show = (key, list, note) => {
+        document.getElementById('count-' + key).textContent = list ? list.length : '--';
+        document.getElementById('note-' + key).textContent = list ? note(list) : 'Sin datos';
+      };
+      show('companies', companies, () => 'Registradas en el periodo');
+      show('quotes', quotes, l => `${l.filter(q => q.status === 'nueva' || q.status === 'pendiente' || (q.status === 'en_proceso' && q.client_response === 'cambios')).length} por atender`);
+      show('orders', orders, l => `${l.filter(o => o.stage !== 'entregado' && o.stage !== 'cancelado').length} en curso`);
+      show('leads', leads, l => `${l.filter(x => x.status === 'nuevo').length} sin contactar`);
 
-        // Desglose de estados de órdenes
-        const statusCounts = data.orders_status || {};
-        const container = document.getElementById('orders-status-container');
-        container.innerHTML = '';
-
-        if (Object.keys(statusCounts).length === 0) {
-          container.innerHTML = '<div style="color: #64748B; font-size: 0.875rem;">No hay órdenes registradas en este periodo.</div>';
-          return;
-        }
-
-        for (const [status, count] of Object.entries(statusCounts)) {
-          let cssClass = '';
-          if (['pendiente', 'pending'].includes(status)) cssClass = 'pending';
-          else if (['aprobada', 'approved'].includes(status)) cssClass = 'approved';
-          else if (['produccion', 'en_produccion', 'in_production'].includes(status)) cssClass = 'production';
-          else if (['enviada', 'shipped'].includes(status)) cssClass = 'shipped';
-          else if (['entregada', 'delivered'].includes(status)) cssClass = 'delivered';
-
-          container.innerHTML += `
-            <div class="status-item ${cssClass}">
-              <span class="status-label">${status}</span>
-              <span class="status-count">${count}</span>
-            </div>
-          `;
-        }
-      } catch (err) {
-        console.error("Excepción en loadDashboardMetrics:", err);
-      }
+      const stages = ORDER_STAGES.map(([key, label, css]) => [label, css, (orders || []).filter(o => o.stage === key).length]).filter(x => x[2]);
+      document.getElementById('orders-status-container').innerHTML = stages.length
+        ? stages.map(([label, css, n]) => `<div class="status-item ${css}"><span class="status-label">${label}</span><span class="status-count">${n}</span></div>`).join('')
+        : `<div style="color: #64748B; font-size: 0.875rem;">${orders ? 'No hay pedidos en este periodo.' : 'No se pudieron cargar los pedidos.'}</div>`;
     }
 
     function showToast(title, message, type = 'success') {

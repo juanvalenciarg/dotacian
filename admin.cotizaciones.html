@@ -433,16 +433,13 @@
       </div>
       <nav class="sidebar-nav">
         <a href="admin.html" id="nav-dashboard" class="nav-item">Dashboard</a>
-        <a href="admin.empresas.html" id="nav-users" class="nav-item">Gestión de Empresas</a>
+        <a href="admin.empresas.html" id="nav-users" class="nav-item">Empresas</a>
+        <a href="admin.cotizaciones.html" id="nav-cotizaciones" class="nav-item active">Cotizaciones</a>
+        <a href="admin.pedidos.html" id="nav-pedidos" class="nav-item">Pedidos</a>
+        <a href="admin.leads.html" id="nav-leads" class="nav-item">Leads</a>
+        <a href="admin.sellers.html" id="nav-sellers" class="nav-item">Fabricantes</a>
         <a href="admin.studio.html" id="nav-studio" class="nav-item">DS Hub</a>
-        <a href="admin.sellers.html" id="nav-sellers" class="nav-item">Gestión de Fabricantes</a>
-        <a href="admin.cotizaciones.html" id="nav-cotizaciones" class="nav-item active">Gestión de Cotizaciones</a>
-        <a href="admin.pedidos.html" id="nav-pedidos" class="nav-item">Gestión de Pedidos</a>
-        <a href="admin.leads.html" id="nav-leads" class="nav-item">Gestión de Leads</a>
-        <a href="admin.facturas.html" class="nav-item">Facturación</a>
-        <a href="admin.blog.html" id="nav-blog" class="nav-item">Gestión de Blog</a>
-        <a href="#" class="nav-item">Logs de Sistema</a>
-        <a href="#" class="nav-item">Seguridad</a>
+        <a href="admin.blog.html" id="nav-blog" class="nav-item">Blog</a>
       </nav>
     </aside>
 
@@ -993,7 +990,7 @@
         renderQuotesTable();
       } catch (err) {
         console.error('Error cargando solicitudes de cotización:', err);
-        tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: #EF4444; padding: 2rem;">Error al cargar solicitudes. Asegúrate de haber ejecutado la migración de Supabase.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: #EF4444; padding: 2rem;">No se pudieron cargar las cotizaciones. Recarga la página.</td></tr>`;
       }
     }
 
@@ -1214,7 +1211,7 @@
         return true;
       } catch (err) {
         console.error('Error guardando precios:', err);
-        showToast('Error', 'No se pudieron guardar los precios. ¿Ya ejecutaste la migración de precios en Supabase?', 'error');
+        showToast('Error', 'No se pudieron guardar los precios. Inténtalo de nuevo.', 'error');
         return false;
       } finally {
         btn.disabled = false;
@@ -1424,7 +1421,7 @@
         }
       } catch (err) {
         console.error('Error cargando diseños de Studio:', err);
-        list.innerHTML = '<div style="font-size: 0.8125rem; color: #B91C1C;">No se pudieron cargar los diseños. ¿Ya ejecutaste la migración de diseños para el admin en Supabase?</div>';
+        list.innerHTML = '<div style="font-size: 0.8125rem; color: #B91C1C;">No se pudieron cargar los diseños.</div>';
       }
     }
 
@@ -1490,7 +1487,7 @@
         console.error('Error eliminando cotización:', err);
         showToast('No se pudo eliminar', err.message && /No se puede borrar|No autorizado/.test(err.message)
           ? err.message
-          : 'Revisa que hayas ejecutado la migración de borrado en Supabase.', 'error');
+          : 'Inténtalo de nuevo.', 'error');
       } finally {
         btn.disabled = false;
         btn.textContent = 'Sí, eliminar';
@@ -1546,7 +1543,7 @@
       } catch (err) {
         console.error('Error cambiando el estado de la cotización:', err);
         paintCardStatus(previous);
-        showToast('Error', 'No se pudo cambiar el estado. ¿Ya ejecutaste la migración de estados en Supabase?', 'error');
+        showToast('Error', 'No se pudo cambiar el estado. Inténtalo de nuevo.', 'error');
       }
     }
 

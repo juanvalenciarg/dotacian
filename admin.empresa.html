@@ -582,16 +582,13 @@
       </div>
       <nav class="sidebar-nav">
         <a href="admin.html" id="nav-dashboard" class="nav-item">Dashboard</a>
-        <a href="admin.empresas.html" id="nav-users" class="nav-item active">Gestión de Empresas</a>
+        <a href="admin.empresas.html" id="nav-users" class="nav-item active">Empresas</a>
+        <a href="admin.cotizaciones.html" id="nav-cotizaciones" class="nav-item">Cotizaciones</a>
+        <a href="admin.pedidos.html" id="nav-pedidos" class="nav-item">Pedidos</a>
+        <a href="admin.leads.html" id="nav-leads" class="nav-item">Leads</a>
+        <a href="admin.sellers.html" id="nav-sellers" class="nav-item">Fabricantes</a>
         <a href="admin.studio.html" id="nav-studio" class="nav-item">DS Hub</a>
-        <a href="admin.sellers.html" id="nav-sellers" class="nav-item">Gestión de Fabricantes</a>
-        <a href="admin.cotizaciones.html" id="nav-cotizaciones" class="nav-item">Gestión de Cotizaciones</a>
-        <a href="admin.pedidos.html" id="nav-pedidos" class="nav-item">Gestión de Pedidos</a>
-        <a href="admin.leads.html" id="nav-leads" class="nav-item">Gestión de Leads</a>
-        <a href="admin.facturas.html" class="nav-item">Facturación</a>
-        <a href="admin.blog.html" id="nav-blog" class="nav-item">Gestión de Blog</a>
-        <a href="#" class="nav-item">Logs de Sistema</a>
-        <a href="#" class="nav-item">Seguridad</a>
+        <a href="admin.blog.html" id="nav-blog" class="nav-item">Blog</a>
       </nav>
     </aside>
 
@@ -1160,6 +1157,7 @@
   <div class="toast-container" id="toast-container"></div>
 
   <script src="assets/js/utils.js?v=5"></script>
+  <script src="assets/js/admin-invitaciones.js?v=1"></script>
   <script src="assets/js/industries.js?v=1"></script>
   <script>
     const SUPABASE_URL = 'https://awuhvewotmwelurmjvmu.supabase.co';
@@ -1214,9 +1212,10 @@
         return;
       }
       try {
-        const [companyRes, usersRes] = await Promise.all([
+        const [companyRes, usersRes, invites] = await Promise.all([
           _supabase.from('company_profile').select('*').eq('id', companyId).maybeSingle(),
-          _supabase.from('company_user').select('*').or(`company_id.eq.${companyId},id.eq.${companyId}`)
+          _supabase.from('company_user').select('*').or(`company_id.eq.${companyId},id.eq.${companyId}`),
+          Invitaciones.pending(_supabase)
         ]);
         if (companyRes.error) throw companyRes.error;
         if (!companyRes.data) {
@@ -1224,7 +1223,7 @@
           return;
         }
         company = companyRes.data;
-        company.admins = usersRes.data || [];
+        company.admins = (usersRes.data || []).map(u => ({ ...u, invite_expires: invites[u.id] }));
 
         fillForm();
         renderHero();
@@ -1251,13 +1250,16 @@
     function loadKpis() {
       const counts = [
         ['kpiEmployees', 'company_employees'],
-        ['kpiRoles', 'role_definition'],
-        ['kpiQuotes', 'company_quotes_requests'],
-        ['kpiOrders', 'company_purchase_orders']
+        ['kpiRoles', 'role_definition']
       ];
       counts.forEach(([elId, table]) => {
         _supabase.from(table).select('*', { count: 'exact', head: true }).eq('company_id', companyId)
           .then(({ count }) => { document.getElementById(elId).textContent = count || 0; });
+      });
+      [['kpiQuotes', 'admin_list_dot_quote_requests'], ['kpiOrders', 'admin_list_orders']].forEach(([elId, fn]) => {
+        _supabase.rpc(fn).then(({ data, error }) => {
+          document.getElementById(elId).textContent = error ? '--' : (data || []).filter(r => r.company_id === companyId).length;
+        });
       });
     }
 
@@ -1330,10 +1332,12 @@
         return `
           <div class="admin-row">
             <div>
-              <div class="a-name">${esc([a.first_name, a.last_name].filter(Boolean).join(' ') || 'Sin nombre')}${isOwner ? '<span class="badge-owner">Maestro</span>' : ''}</div>
+              <div class="a-name">${esc([a.first_name, a.last_name].filter(Boolean).join(' ') || 'Sin nombre')}${isOwner ? '<span class="badge-owner">Maestro</span>' : ''}${Invitaciones.badge(a.invite_expires)}</div>
               <div class="a-email">${esc(a.email || '')}${phone ? ' · ' + esc(phone) : ''}</div>
             </div>
-            <button type="button" class="link-btn" onclick="resetPasswordFor('${esc(a.email || '')}')">Enviar recuperación</button>
+            ${a.invite_expires
+              ? `<button type="button" class="link-btn" onclick="renewInvite('${esc(a.id)}', this)">Nuevo enlace de invitación</button>`
+              : `<button type="button" class="link-btn" onclick="resetPasswordFor('${esc(a.email || '')}')">Enviar recuperación</button>`}
           </div>`;
       }).join('');
     }
@@ -1470,6 +1474,12 @@
         btn.disabled = false;
         btn.textContent = 'Guardar';
       }
+    }
+
+    // Enlace de activación nuevo; el anterior deja de servir
+    async function renewInvite(userId, button) {
+      try { await Invitaciones.renew(_supabase, userId, button); }
+      catch (err) { showToast('Error', err.message, 'error'); }
     }
 
     async function resetPasswordFor(email) {
