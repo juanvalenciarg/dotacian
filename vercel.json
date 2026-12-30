@@ -11,6 +11,7 @@
   ],
   "rewrites": [
     { "source": "/pedir/:empresa", "destination": "/pedir.html" },
+    { "source": "/proveedor", "destination": "/proveedor.html" },
     { "source": "/app", "destination": "/app/portal.html" },
     { "source": "/app/home", "destination": "/app/portal.html" },
     { "source": "/app/dashboard", "destination": "/app/portal.html" },
@@ -21,6 +22,7 @@
     { "source": "/app/aprobaciones", "destination": "/app/portal.html" },
     { "source": "/app/contratos", "destination": "/app/portal.html" },
     { "source": "/app/pagos", "destination": "/app/portal.html" },
+    { "source": "/app/politica", "destination": "/app/portal.html" },
     { "source": "/app/bi", "destination": "/app/bi.html" },
     { "source": "/app/roles", "destination": "/app/roles.html" },
     { "source": "/app/empleados", "destination": "/app/empleados.html" },

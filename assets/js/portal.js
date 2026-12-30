@@ -37,9 +37,10 @@
     aprobaciones: '<circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/>',
     contratos: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
     pagos: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>',
+    politica: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/>',
   };
   const svg = (p, n = 20) => `<svg width="${n}" height="${n}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
-  const MODULES = { procesos: 'Procesos', solicitudes: 'Solicitudes', proveedores: 'Proveedores', documentos: 'Documentos', aprobaciones: 'Aprobaciones', contratos: 'Contratos', pagos: 'Pagos' };
+  const MODULES = { procesos: 'Procesos', solicitudes: 'Solicitudes', proveedores: 'Proveedores', documentos: 'Documentos', aprobaciones: 'Aprobaciones', contratos: 'Contratos', pagos: 'Pagos', politica: 'Política' };
 
   // ── Rutas: /app/<módulo>?id=…  (en local, portal.html?m=<módulo>) ──
   const staticFile = location.pathname.endsWith('.html');
@@ -47,7 +48,7 @@
   function route() {
     const q = new URLSearchParams(location.search);
     let m = staticFile ? q.get('m') : location.pathname.split('/')[2];
-    if (!MODULES[m]) m = isArea() ? 'solicitudes' : 'procesos';
+    if (!MODULES[m] || (m === 'politica' && !politica.available())) m = isArea() ? 'solicitudes' : 'procesos';
     if (isArea()) m = 'solicitudes';
     return { m, id: q.get('id') };
   }
@@ -74,6 +75,7 @@
     active().filter(p => p.stage === 'aprobacion').slice(0, 1).forEach(p => out.push(['Aprobaciones', `<b>${esc(p.title)}</b> espera una decisión desde hace ${ago(p.dates.aprobacion).toLowerCase()}.`, link('aprobaciones', '', 'Revisar')]));
     db.providers.forEach(v => v.docs.filter(d => D.docState(d) === 'vencido').slice(0, 1).forEach(d => out.push(['Documentos', `<b>${esc(d.name)}</b> de ${esc(v.name)} está vencido.`, link('documentos', '', 'Solicitar actualización')])));
     active().filter(p => p.stage === 'contrato' && openClauses(p).length).slice(0, 1).forEach(p => out.push(['Contratos', `${openClauses(p).length === 1 ? 'Queda <b>1 cláusula</b>' : `Quedan <b>${openClauses(p).length} cláusulas</b>`} por acordar en ${esc(p.title)}.`, link('contratos', p.id, 'Ver cambios')]));
+    db.processes.filter(p => p.stage !== 'cancelado' && tramos.overdue(p.exception)).slice(0, 1).forEach(p => out.push(['Compras urgentes', `Vencieron los soportes de <b>${esc(p.title)}</b>.`, link('procesos', p.id, 'Completar')]));
     const asks = db.changes.filter(c => c.status === 'pendiente').length;
     if (asks) out.push(['Peticiones', `${asks === 1 ? '<b>1 petición</b> de cambio espera' : `<b>${asks} peticiones</b> de cambio esperan`} tu respuesta.`, link('solicitudes', '', 'Responder')]);
     const asked = active().filter(p => p.stage === 'solicitud');
@@ -158,6 +160,7 @@
       <div class="pc-panels even">
         <section class="pc-card"><h2>Ficha de la solicitud</h2>${briefHtml(p.brief)}</section>
         <section class="pc-card"><h2>Proveedor</h2>${v ? `<p><b>${esc(v.name)}</b></p><p class="pc-muted">${price(p)}</p><ul class="pc-list">${v.docs.map(d => `<li><span>${esc(d.name)}</span>${docChip(d)}</li>`).join('')}</ul>` : '<p class="pc-muted">Se define al elegir una opción.</p>'}</section>
+        ${tramos.detail(p)}
         <section class="pc-card wide"><h2>Historial</h2><ul class="pc-log" id="pc-log">${live ? '' : logHtml(p.log)}</ul></section>
       </div>`;
   }
@@ -175,30 +178,33 @@
     const shown = [...(f === 'pendientes' ? pend : f === 'curso' ? moving : f === 'cancelado' ? base.filter(x => x.stage === f) : base)].sort((a, b) => b.id - a.id);
     const rows = shown.map(x => `<tr><td>${link('solicitudes', x.id, `<b>${esc(x.title)}</b>`)}<small>#${x.id}</small></td><td>${esc(x.area)}<small>${esc(x.by)}</small></td><td>${date(x.dates.solicitud)}</td><td>${x.stage === 'solicitud' ? (hasOptions(x) ? chip('warn', 'Por elegir') : chip('info', 'Buscando opciones')) : x.stage === 'cerrado' ? chip('ok', 'Contratada') : x.stage === 'cancelado' ? chip('bad', 'Cancelada') : chip('info', 'En ' + stageName(x.stage).toLowerCase())}${pendingChange(x.id) ? '<small>Con petición de cambio</small>' : ''}</td></tr>`).join('');
     const policy = !canBuy() || isArea() ? '' : `<section class="pc-card pc-policy"><div><h2>Política de compras</h2><p class="pc-muted">Define qué recibe cada solicitud y quién decide.</p></div>
-        <label>Opciones por solicitud<select data-set="options">${[3, 4, 5].map(n => `<option ${db.policy.options === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-        <label>Quién elige<select data-set="chooser"><option value="compras" ${db.policy.chooser === 'compras' ? 'selected' : ''}>Compras</option><option value="area" ${db.policy.chooser === 'area' ? 'selected' : ''}>El área que pide</option></select></label>${dotOn() ? btn('rules', 'Escribir políticas') : ''}${db.link ? btn('dot-link', 'Enlace para las áreas') : ''}${live ? btn('team', 'Perfiles del equipo') : ''}</section>`;
+        ${tramos.policy() ? '' : `<label>Opciones por solicitud<select data-set="options">${[3, 4, 5].map(n => `<option ${db.policy.options === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`}
+        <label>Quién elige<select data-set="chooser"><option value="compras" ${db.policy.chooser === 'compras' ? 'selected' : ''}>Compras</option><option value="area" ${db.policy.chooser === 'area' ? 'selected' : ''}>El área que pide</option></select></label>${dotOn() ? btn('rules', 'Escribir políticas') : ''}${db.link ? btn('dot-link', 'Enlace para las áreas') : ''}${live ? btn('team', 'Perfiles del equipo') : ''}${politica.available() ? link('politica', '', 'Política por tipo de compra') : ''}</section>`;
     return head(isArea() ? 'Mis solicitudes' : 'Solicitudes', isArea() ? `${me.area === 'Sin área' ? '' : `Área de ${esc(me.area)}. `}Escribe lo que necesitas y sigue aquí cada compra.` : `Lo que piden las áreas · ${plural(pend.length, 'por elegir', 'por elegir')}`, isArea() ? '' : btn('new', '+ Nueva solicitud', 'primary')) + (isArea() ? `<section class="pc-card pc-ask-card">${askBox()}</section>` : policy) +
       (asks.length ? `<section class="pc-asks"><h2 class="pc-h2">Peticiones por responder</h2>${asks.map(c => changeCard(c, true)).join('')}</section>` : '') +
       filters('solicitudes', [['todos', 'Todas', base.length], ['pendientes', 'Por elegir', pend.length], ['curso', 'En proceso', moving.length], ...cancelled(base)]) +
       (rows ? table(['Solicitud', 'Área', 'Fecha', 'Estado'], rows) : empty('Aún no hay solicitudes aquí', 'Aquí verás el avance de cada compra que pidas.', isArea() ? '' : btn('new', 'Nueva solicitud', 'primary')));
   }
 
+  const maxOptions = () => tramos.policy() ? tramos.maxOptions() : db.policy.options;
+  const optionsOf = (p) => live ? p.options : D.CATALOG[p.category].options.slice(0, maxOptions()).map(([name, why, amount, monthly], i) => ({ id: i, name, why, amount, monthly }));
   function vOpciones(p) {
-    const opts = live ? p.options : D.CATALOG[p.category].options.slice(0, db.policy.options).map(([name, why, amount, monthly], i) => ({ id: i, name, why, amount, monthly }));
-    const missing = db.policy.options - opts.length;
+    const opts = optionsOf(p);
+    const ruled = !!tramos.policy(); // con política activa manda el tramo, no el número fijo de opciones
+    const missing = maxOptions() - opts.length;
     const byArea = db.policy.chooser === 'area';
     const edit = live && canBuy();
-    const can = byArea === isArea() && role !== 'aprobador' && !(isArea() && missing > 0);
-    const note = isArea() && missing > 0 ? 'Compras está buscando opciones. Aparecerán aquí.'
+    const can = byArea === isArea() && role !== 'aprobador' && !(isArea() && (ruled ? !opts.length : missing > 0));
+    const note = isArea() && (ruled ? !opts.length : missing > 0) ? 'Compras está buscando opciones. Aparecerán aquí.'
       : can ? (opts.length ? 'Elige una para iniciar el proceso.' : 'Agrega las opciones que encontraste.')
       : byArea ? 'Según la política, elige el área que pidió.' : 'Según la política, elige el departamento de compras.';
     const body = p.stage === 'cancelado' ? `<section class="pc-card"><h2>Estado</h2><p>La solicitud se canceló el ${date(p.dates.cancelado || p.dates.solicitud)}.</p></section>` : p.stage !== 'solicitud'
       ? `<section class="pc-card"><h2>Estado</h2><p>La compra ya está en <b>${stageName(p.stage).toLowerCase()}</b> con ${esc(provName(p))}.</p>${isArea() ? '' : `<p>${link('procesos', p.id, 'Abrir el proceso')}</p>`}</section>`
-      : `<section><div class="pc-ap-top"><div><h2 class="pc-h2">Opciones para decidir</h2><p class="pc-muted">${note}${edit && missing > 0 && opts.length ? ` ${missing === 1 ? 'Falta 1' : `Faltan ${missing}`} según la política.` : ''}</p></div>${edit && missing > 0 ? btn('new-option', '+ Agregar opción', '', `data-id="${p.id}"`) : ''}</div>
-        <div class="pc-opts">${opts.map(o => `<article class="pc-card"><h3>${esc(o.name)}</h3><p>${esc(o.why)}</p><b>${money(o.amount)}${o.monthly ? ' al mes' : ''}</b>
-          ${can ? btn('choose', 'Elegir', 'primary', `data-id="${p.id}" data-i="${o.id}"`) : ''}${edit || (!live && can) ? btn('contact', live ? 'Registrar petición de demo' : 'Pedir información o demo', '', `data-id="${p.id}" data-i="${o.id}"`) : ''}${edit ? btn('drop-option', 'Quitar', '', `data-i="${o.id}"`) : ''}</article>`).join('')}</div></section>`;
+      : `<section><div class="pc-ap-top"><div><h2 class="pc-h2">Opciones para decidir</h2><p class="pc-muted">${note}${edit && !ruled && missing > 0 && opts.length ? ` ${missing === 1 ? 'Falta 1' : `Faltan ${missing}`} según la política.` : ''}</p></div>${edit && missing > 0 ? btn('new-option', '+ Agregar opción', '', `data-id="${p.id}"`) : ''}</div>
+        <div class="pc-opts">${opts.map(o => `<article class="pc-card"><h3>${esc(o.name)}</h3><p>${esc(o.why)}</p><b>${money(o.amount)}${o.monthly ? ' al mes' : ''}</b>${ruled ? tramos.optionNote(p, o, opts) : ''}
+          ${!can ? '' : ruled ? tramos.chooseButton(p, o, opts) : btn('choose', 'Elegir', 'primary', `data-id="${p.id}" data-i="${o.id}"`)}${edit || (!live && can) ? btn('contact', live ? 'Registrar petición de demo' : 'Pedir información o demo', '', `data-id="${p.id}" data-i="${o.id}"`) : ''}${edit ? btn('drop-option', 'Quitar', '', `data-i="${o.id}"`) : ''}</article>`).join('')}</div></section>`;
     return `<p class="pc-back">${link('solicitudes', '', isArea() ? 'Mis solicitudes' : 'Solicitudes')}</p>` + head(p.title, `#${p.id} · ${esc(p.area)} · ${esc(p.by)} · ${date(p.dates.solicitud)}`, dotOn() && isArea() && D.canChange(p, 'cancelacion') && !pendingChange(p.id) ? btn('dot-edit', 'Pedir un cambio', '', `data-id="${p.id}"`) : '') +
-      `<div class="pc-req">${db.changes.filter(c => c.processId === p.id).slice(-5).reverse().map(c => changeCard(c)).join('')}<section class="pc-card"><h2>Ficha</h2>${briefHtml(p.brief)}</section>${body}</div>`;
+      `<div class="pc-req">${db.changes.filter(c => c.processId === p.id).slice(-5).reverse().map(c => changeCard(c)).join('')}<section class="pc-card"><h2>Ficha</h2>${briefHtml(p.brief)}</section>${ruled && p.stage === 'solicitud' && canBuy() && !isArea() ? tramos.typePicker(p) : ''}${body}</div>`;
   }
 
   // ── Nueva solicitud: escribir, revisar la ficha y enviar ──
@@ -216,7 +222,7 @@
     if (draft && draft.sent) {
       const area = db.policy.chooser === 'area';
       const steps = canBuy() && !isArea() ? ['Agrega las opciones de proveedores.', area ? 'El área que pide elige una.' : 'Elige la mejor para iniciar la compra.']
-        : [`Compras busca hasta ${db.policy.options} opciones.`, area ? 'Las verás en tu solicitud y eliges una.' : 'Las verás en tu solicitud y Compras elige una.'];
+        : [`Compras busca hasta ${maxOptions()} opciones.`, area ? 'Las verás en tu solicitud y eliges una.' : 'Las verás en tu solicitud y Compras elige una.'];
       return back + `<div class="pc-new">${newHead('Solicitud enviada', `Quedó registrada con el número ${esc(draft.sent)}.`)}
         <div class="pc-new-body"><h2 class="pc-h2">Qué sigue</h2><ol class="pc-after">${steps.map(t => `<li>${t}</li>`).join('')}</ol>
           <div class="pc-new-foot">${btn('restart', 'Hacer otra solicitud')}<a class="pc-btn primary big" href="${url('solicitudes', draft.sent)}" data-go="solicitudes" data-id="${esc(draft.sent)}">Ver mi solicitud</a></div></div></div>`;
@@ -392,12 +398,21 @@
 
   // ── Proveedores ──
   function vProveedores() {
+    const auto = altas.ready();
     const rows = db.providers.map(v => {
       const ok = v.docs.filter(D.docOk).length;
       const n = active().filter(p => p.providerId === v.id).length;
-      return `<tr><td><b>${esc(v.name)}</b><small>${esc(v.category)}</small></td><td>${esc(v.contact || 'Por confirmar')}<small>${esc(v.email || 'Sin correo')}</small></td><td>${v.stage === 'basico' ? chip('info', '1 · Ficha básica') : D.docsReady(v) ? chip('ok', '2 · Completo') : chip('warn', '2 · Datos formales')}</td><td>${v.docs.length ? `${ok} de ${v.docs.length}` : 'Aún no se piden'}</td><td>${n}</td><td>${live && canBuy() && !v.contact ? btn('edit-provider', 'Completar ficha', 'small', `data-id="${v.id}"`) : v.stage === 'basico' ? !canBuy() ? '' : btn('formal', 'Pedir datos formales', 'small', `data-id="${v.id}"`) : link('documentos', '', 'Ver documentos')}</td></tr>`;
+      const data = `data-id="${v.id}"`;
+      const stage = auto && v.verified ? chip('ok', 'Registrado') : auto ? chip('info', altas.invited(v) ? 'Invitado' : 'Sin registrar') : v.stage === 'basico' ? chip('info', '1 · Ficha básica') : D.docsReady(v) ? chip('ok', '2 · Completo') : chip('warn', '2 · Datos formales');
+      const act = v.verified ? btn('alta-profile', 'Ver perfil', 'small', data)
+        : altas.canInvite(v) ? btn('alta-invite', 'Invitar a registrarse', 'small', data)
+        : !auto && live && canBuy() && !v.contact ? btn('edit-provider', 'Completar ficha', 'small', data)
+        : !auto && v.stage === 'basico' ? !canBuy() ? '' : btn('formal', 'Pedir datos formales', 'small', data) : v.docs.length ? link('documentos', '', 'Ver documentos') : '';
+      return `<tr><td><b>${esc(v.name)}</b><small>${esc([v.category, v.rfc].filter(Boolean).join(' · '))}</small></td><td>${esc(v.contact || 'Por confirmar')}<small>${esc(v.email || 'Sin correo')}</small></td><td>${stage}</td><td>${v.docs.length ? `${ok} de ${v.docs.length}` : 'Aún no se piden'}</td><td>${n}</td><td>${act}</td></tr>`;
     }).join('');
-    return head('Proveedores', 'El alta tiene dos etapas: ficha básica para empezar y datos formales cuando la compra avanza.', canBuy() ? btn('new-provider', '+ Agregar proveedor', 'primary') : '') + (!rows ? empty('Aún no hay proveedores', 'Agrega uno, o elige una opción en una solicitud y se creará solo.') : table(['Proveedor', 'Contacto', 'Alta', 'Documentos', 'Procesos activos', '<span class="pc-sr">Acción</span>'], rows));
+    const right = !canBuy() ? '' : auto ? `<div class="pv-actions">${btn('new-provider', 'Agregar a mano')}${btn('alta-invite', '+ Invitar proveedor', 'primary')}</div>` : btn('new-provider', '+ Agregar proveedor', 'primary');
+    return head('Proveedores', auto ? 'Invítalos con un enlace. Suben sus documentos, su perfil se llena solo y tú lo revisas.' : 'El alta tiene dos etapas: ficha básica para empezar y datos formales cuando la compra avanza.', right) + altas.list()
+      + (!rows ? empty('Aún no hay proveedores', auto ? 'Invita al primero, o elige una opción en una solicitud y se creará solo.' : 'Agrega uno, o elige una opción en una solicitud y se creará solo.') : table(['Proveedor', 'Contacto', 'Alta', 'Documentos', 'Procesos activos', '<span class="pc-sr">Acción</span>'], rows));
   }
   // Formulario en ventana: fields = [nombre, etiqueta, atributos o { opciones }]
   let onForm = null;
@@ -433,8 +448,9 @@
     const shown = (f === 'pendientes' ? need : f === 'vigentes' ? all.filter(x => x.s === 'vigente') : all).sort((a, b) => order[a.s] - order[b.s]);
     const rows = shown.map(({ v, d, i, s }) => {
       const data = `data-id="${v.id}" data-i="${i}"`;
-      const act = !canBuy() ? '' : s === 'solicitado' ? btn('doc-in', 'Marcar recibido', 'small', data) : s === 'vigente' ? '' : btn('doc-ask', s === 'falta' ? 'Solicitar' : 'Solicitar actualización', 'small', data);
-      return `<tr><td><b>${esc(d.name)}</b></td><td>${esc(v.name)}</td><td>${d.expires ? date(d.expires) : 'Sin documento'}</td><td>${chip(...DOC[s])}</td><td>${act}</td></tr>`;
+      const file = (v.files || {})[{ 'Registro fiscal': 'constancia', 'Registro de la empresa': 'acta' }[d.name]];
+      const act = (file && d.status === 'recibido' ? btn('alta-file', 'Ver archivo', 'small', `data-path="${esc(file.path)}"`) + ' ' : '') + (!canBuy() ? '' : s === 'solicitado' ? btn('doc-in', 'Marcar recibido', 'small', data) : s === 'vigente' ? '' : btn('doc-ask', s === 'falta' ? 'Solicitar' : 'Solicitar actualización', 'small', data));
+      return `<tr><td><b>${esc(d.name)}</b></td><td>${esc(v.name)}</td><td>${d.permanent ? 'No vence' : d.expires ? date(d.expires) : 'Sin documento'}</td><td>${chip(...DOC[s])}</td><td>${act}</td></tr>`;
     }).join('');
     return head('Documentos', 'Lo que ya entregó un proveedor se reutiliza en todos sus procesos.') +
       filters('documentos', [['todos', 'Todos', all.length], ['pendientes', 'Por atender', need.length], ['vigentes', 'Vigentes', all.length - need.length]]) +
@@ -446,9 +462,9 @@
     const list = active().filter(p => p.stage === 'aprobacion');
     return head('Aprobaciones', list.length ? `${plural(list.length, 'compra espera', 'compras esperan')} una decisión` : 'No hay decisiones pendientes') +
       (list.length ? `<div class="pc-approvals">${list.map(p => `<article class="pc-card"><div class="pc-ap-top"><div><h2>${link('procesos', p.id, esc(p.title))}</h2><p class="pc-muted">${esc(p.area)} · Pedido por ${esc(p.by)} · Espera desde hace ${ago(p.dates.aprobacion).toLowerCase()}</p></div><b>${price(p)}</b></div>
-        ${pendingChange(p.id) ? `<p class="pc-warn">El área pidió ${pendingChange(p.id).kind === 'cambio' ? 'un cambio en la ficha' : 'cancelar esta compra'}. ${link('solicitudes', p.id, 'Ver la petición')}</p>` : ''}${briefHtml([['Proveedor', provName(p)], ...p.brief])}
-        <label>Comentario <span>(obligatorio para devolver)</span><textarea id="note-${p.id}" rows="2" maxlength="400"></textarea></label>
-        <div class="pc-acts">${btn('reject', 'Devolver a solicitud', '', `data-id="${p.id}"`)}${btn('approve', 'Aprobar compra', 'primary', `data-id="${p.id}"`)}</div></article>`).join('')}</div>`
+        ${pendingChange(p.id) ? `<p class="pc-warn">El área pidió ${pendingChange(p.id).kind === 'cambio' ? 'un cambio en la ficha' : 'cancelar esta compra'}. ${link('solicitudes', p.id, 'Ver la petición')}</p>` : ''}${tramos.exceptionHtml(p)}${briefHtml([['Proveedor', provName(p)], ...p.brief])}${tramos.stepList(p)}
+        ${!tramos.turn(p) ? '<p class="pc-muted">Este paso le corresponde a otra persona.</p></article>' : `${tramos.approvalNote(p) ? `<p class="pc-warn">${tramos.approvalNote(p)}</p>` : ''}<label>Comentario <span>(obligatorio para devolver)</span><textarea id="note-${p.id}" rows="2" maxlength="400"></textarea></label>
+        <div class="pc-acts">${btn('reject', 'Devolver a solicitud', '', `data-id="${p.id}"`)}${btn('approve', tramos.next(p) ? 'Aprobar este paso' : 'Aprobar compra', 'primary', `data-id="${p.id}"`)}</div></article>`}`).join('')}</div>`
         : empty('Todo aprobado', 'Cuando un proveedor complete sus documentos, la compra aparecerá aquí.'));
   }
 
@@ -483,12 +499,24 @@
       (rows ? table(['Pago', 'Fecha', 'Monto', 'Decisión', '<span class="pc-sr">Acción</span>'], rows) : empty('Aún no hay pagos', 'Al cerrar un contrato mensual, su pago aparece aquí.'));
   }
 
-  const VIEWS = { procesos: vProcesos, solicitudes: vSolicitudes, proveedores: vProveedores, documentos: vDocumentos, aprobaciones: vAprobaciones, contratos: vContratos, pagos: vPagos };
+  // ── La política aplicada a cada solicitud (portal-tramos.js) ──
+  function demoChoose(p, i, exception) {
+    tramos.demoStart(p, optionsOf(p)[i], exception);
+    D.choose(db, p, i); D.save(db); if (!isArea()) go('procesos', p.id); else render(); showToast('Opción elegida', p.stage === 'documentos' ? 'Se pidieron los documentos al proveedor.' : 'El proveedor ya tenía todo vigente. Pasa a aprobación.');
+  }
+  const tramos = window.PortalTramos({ esc, money, date, chip, btn, openForm, send, byId, demoChoose, options: (p) => optionsOf(p), afterChoose: (id) => isArea() ? render() : go('procesos', id), approvers: () => live ? db.flow && db.flow.approvers : db.approvers, render: () => render(), commit: (...a) => commit(...a), showError: (e) => showError(e), toast: (...a) => showToast(...a), closeDialog: () => { if (dialog.open) dialog.close(); }, canBuy, db: () => db, live: () => live, me: () => me });
+
+  // ── Política por tipo de compra (portal-politica.js) ──
+  const politica = window.PortalPolitica({ esc, money, date, chip, btn, head, empty, openForm, send, render: () => render(), commit: (...a) => commit(...a), toast: (...a) => showToast(...a), closeDialog: () => { if (dialog.open) dialog.close(); }, canBuy, db: () => db, live: () => live, me: () => me, tramos: () => tramos });
+
+  const altas = window.PortalAltas({ esc, date, chip, btn, table, dialog, openForm, send, provider, render: () => render(), commit: (...a) => commit(...a), showError: (e) => showError(e), toast: (...a) => showToast(...a), sync: (id) => D.syncDocs(db, id), canBuy, db: () => db, live: () => live });
+
+  const VIEWS = { procesos: vProcesos, solicitudes: vSolicitudes, proveedores: vProveedores, documentos: vDocumentos, aprobaciones: vAprobaciones, contratos: vContratos, pagos: vPagos, politica: politica.view };
 
   function render() {
     const { m, id } = route();
-    const count = { solicitudes: active().filter(p => p.stage === 'solicitud').length + db.changes.filter(c => c.status === 'pendiente').length, aprobaciones: active().filter(p => p.stage === 'aprobacion').length, documentos: db.providers.flatMap(v => v.docs).filter(d => ['vencido', 'falta'].includes(D.docState(d))).length };
-    document.getElementById('pc-nav').innerHTML = Object.entries(MODULES).filter(([k]) => !isArea() || k === 'solicitudes').map(([k, t]) => `<a href="${url(k)}" data-go="${k}" class="nav-item ${k === m ? 'active' : ''}" ${k === m ? 'aria-current="page"' : ''}><span class="nav-icon">${svg(I[k])}</span><span class="nav-label">${isArea() ? 'Mis solicitudes' : t}</span>${!isArea() && count[k] ? `<span class="pc-count">${count[k]}</span>` : ''}</a>`).join('');
+    const count = { proveedores: altas.toReview(), solicitudes: active().filter(p => p.stage === 'solicitud').length + db.changes.filter(c => c.status === 'pendiente').length, aprobaciones: active().filter(p => p.stage === 'aprobacion').length, documentos: db.providers.flatMap(v => v.docs).filter(d => ['vencido', 'falta'].includes(D.docState(d))).length };
+    document.getElementById('pc-nav').innerHTML = Object.entries(MODULES).filter(([k]) => isArea() ? k === 'solicitudes' : k !== 'politica' || politica.available()).map(([k, t]) => `<a href="${url(k)}" data-go="${k}" class="nav-item ${k === m ? 'active' : ''}" ${k === m ? 'aria-current="page"' : ''}><span class="nav-icon">${svg(I[k])}</span><span class="nav-label">${isArea() ? 'Mis solicitudes' : t}</span>${!isArea() && count[k] ? `<span class="pc-count">${count[k]}</span>` : ''}</a>`).join('');
     document.getElementById('pc-view').innerHTML = live ? '' : [['compras', 'Compras'], ['area', 'Área usuaria']].map(([k, t]) => `<button type="button" data-act="view" data-k="${k}" aria-pressed="${db.view === k}">${t}</button>`).join('');
     document.title = `${isArea() ? 'Mis solicitudes' : MODULES[m]} | Dotacian`;
     document.querySelector('.pc-demo').hidden = !!live;
@@ -544,7 +572,7 @@
     restart: () => { draft = null; if (dotOn()) return showDot(); render(); focusNew('#pc-need'); },
     rewrite: () => { draft = { text: draft.text }; render(); focusNew('#pc-need'); },
     try: (e) => { const box = app.querySelector('#pc-need'); box.value = e.textContent; box.focus(); },
-    choose: (e) => { const p = byId(e.dataset.id); D.choose(db, p, +e.dataset.i); D.save(db); if (!isArea()) go('procesos', p.id); else render(); showToast('Opción elegida', p.stage === 'documentos' ? 'Se pidieron los documentos al proveedor.' : 'El proveedor ya tenía todo vigente. Pasa a aprobación.'); },
+    choose: (e) => demoChoose(byId(e.dataset.id), +e.dataset.i),
     contact: (e) => { const p = byId(e.dataset.id); const n = D.CATALOG[p.category].options[+e.dataset.i][0]; p.log.push({ at: new Date().toISOString(), text: `Se registró una petición de información o demo a ${n}` }); commit('Petición registrada', `En este ejemplo no se envía ningún mensaje a ${n}.`); },
     'new-provider': () => openForm('Agregar proveedor', 'Solo lo básico. Los datos legales y fiscales se piden después.', [['name', 'Empresa', 'required maxlength="80"'], ['category', 'Qué vende', 'required maxlength="60"'], ['contact', 'Contacto', 'required maxlength="80"'], ['email', 'Correo', 'type="email" required maxlength="120"']], 'Agregar proveedor', (d) => {
       if (live) return send('add_provider', { p_company: live.companyId, p_name: d.name, p_category: d.category, p_contact: d.contact, p_email: d.email }, 'Proveedor agregado', 'Quedó con su ficha básica.');
@@ -553,16 +581,19 @@
     formal: (e) => { const v = provider(e.dataset.id); D.requestFormal(v); commit('Datos formales solicitados', `${v.name} pasa a la segunda etapa.`); },
     'doc-ask': (e) => { const v = provider(e.dataset.id); Object.assign(v.docs[+e.dataset.i], { status: 'solicitado' }); commit('Documento solicitado', `Le toca a ${v.name}.`); },
     'doc-in': (e) => { const v = provider(e.dataset.id); Object.assign(v.docs[+e.dataset.i], { status: 'recibido', expires: D.iso(365) }); const n = D.syncDocs(db, v.id); commit('Documento recibido', n ? `${v.name} completó todo. Su compra pasa a aprobación.` : 'Quedó vigente por un año.'); },
-    approve: (e) => { const p = byId(e.dataset.id); const note = document.getElementById('note-' + p.id).value.trim(); D.moveTo(p, 'contrato', 'Se aprobó la compra' + (note ? `: ${note}` : '')); commit('Compra aprobada', 'Ahora sigue el contrato.'); },
+    approve: (e) => { const p = byId(e.dataset.id); const note = document.getElementById('note-' + p.id).value.trim(); if (tramos.next(p) && !tramos.demoApprove(p, note)) return commit('Paso aprobado', 'Sigue el siguiente responsable.'); D.moveTo(p, 'contrato', 'Se aprobó la compra' + (note ? `: ${note}` : '')); commit('Compra aprobada', 'Ahora sigue el contrato.'); },
     reject: (e) => {
       const p = byId(e.dataset.id); const box = document.getElementById('note-' + p.id); const note = box.value.trim();
       if (!note) { box.focus(); showToast('Falta el comentario', 'Explica qué debe cambiar para devolver la compra.', 'error'); return; }
-      const start = p.dates.solicitud; p.providerId = null; p.amount = 0; p.dates = { solicitud: start }; p.stage = 'solicitud'; p.log.push({ at: new Date().toISOString(), text: `Se devolvió a solicitud: ${note}` });
+      const start = p.dates.solicitud; p.providerId = null; p.amount = 0; p.dates = { solicitud: start }; p.stage = 'solicitud'; tramos.demoReturn(p); p.log.push({ at: new Date().toISOString(), text: `Se devolvió a solicitud: ${note}` });
       commit('Compra devuelta', 'Vuelve a Solicitudes para elegir otra opción.');
     },
     clause: (e) => { const p = byId(e.dataset.id); const c = p.clauses[+e.dataset.i]; c.status = e.dataset.s; p.log.push({ at: new Date().toISOString(), text: `${c.title}: cambio ${c.status === 'aceptada' ? 'aceptado' : 'rechazado'}` }); commit('Cambio registrado', openClauses(p).length ? 'Aún quedan puntos por acordar.' : 'Todo está acordado. Ya puedes cerrar el contrato.'); },
     'close-contract': (e) => { const p = byId(e.dataset.id); D.close(db, p); commit('Contrato cerrado', p.monthly ? 'Su pago recurrente ya aparece en Pagos.' : 'La versión final quedó guardada.'); },
     pay: (e) => { db.payments.find(x => x.id === e.dataset.id).status = e.dataset.s; commit('Decisión guardada', 'Puedes cambiarla cuando quieras.'); },
+    ...politica.actions,
+    ...tramos.actions,
+    ...altas.actions,
   };
 
   // Mismas acciones con datos reales; las que no están aquí sirven para los dos casos
@@ -593,7 +624,9 @@
   function decide(e, ok) {
     const p = byId(e.dataset.id); const box = document.getElementById('note-' + p.id); const note = box.value.trim();
     if (!ok && !note) { box.focus(); showToast('Falta el comentario', 'Explica qué debe cambiar para devolver la compra.', 'error'); return; }
-    send('decide', { p_process: p.uuid, p_approve: ok, p_note: note }, ok ? 'Compra aprobada' : 'Compra devuelta', ok ? 'Ahora sigue el contrato.' : 'Vuelve a Solicitudes para elegir otra opción.');
+    if (ok && tramos.turn(p) === 'respaldo' && !note) { box.focus(); showToast('Falta el comentario', 'Explica por qué apruebas como respaldo.', 'error'); return; }
+    const more = ok && (p.approvals || []).filter(a => a.status === 'pendiente').length > 1;
+    send('decide', { p_process: p.uuid, p_approve: ok, p_note: note }, more ? 'Paso aprobado' : ok ? 'Compra aprobada' : 'Compra devuelta', more ? 'Sigue el siguiente responsable.' : ok ? 'Ahora sigue el contrato.' : 'Vuelve a Solicitudes para elegir otra opción.');
   }
   async function saveMember(form, d) {
     try {

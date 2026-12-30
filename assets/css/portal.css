@@ -271,3 +271,78 @@
 .pc-copy { display: flex; gap: 8px; align-items: center; background: var(--wt-mist); border-radius: 12px; padding: 10px 14px; }
 .pc-copy span { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
 @media (max-width: 680px) { .pd-main { padding: 0 16px 32px !important; } .pd-list li { grid-template-columns: 1fr; } }
+
+/* Política por tipo de compra (/app/politica) */
+.pp-main { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 16px; }
+.pp-main .pc-card, .pp-side .pc-card { scroll-margin-top: 16px; }
+.pp-main .pc-card:focus { outline: 0; }
+.pp-side { display: grid; gap: 16px; min-width: 0; }
+.pp-side .pc-card h2 { margin-bottom: 4px; }
+.pc-cols:has(.pp-side) { grid-template-columns: minmax(0, 1fr) 320px; }
+.pp-types { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin: 16px 0; }
+.pp-types label { position: relative; cursor: pointer; }
+.pp-types input { position: absolute; top: 16px; right: 14px; width: 18px; height: 18px; accent-color: var(--wt-ink); }
+.pp-types label > span { display: block; height: 100%; border: 1.5px solid var(--wt-line); border-radius: 14px; padding: 14px 42px 14px 16px; }
+.pp-types input:checked + span { border-color: var(--wt-cyan); background: var(--wt-mist); }
+.pp-types input:focus-visible + span { outline: 3px solid var(--wt-cyan); outline-offset: 2px; }
+.pp-types b { display: block; color: var(--wt-text); }
+.pp-types small, .pp-small { display: block; color: var(--wt-text-2); font-size: .82rem; margin-top: 2px; }
+.pp-tiers { padding: 6px 0; }
+.pp-tiers input, .pp-tiers select { border: 1.5px solid var(--wt-line); border-radius: 10px; padding: 8px 10px; font: 400 .92rem 'Inter', sans-serif; background: #fff; color: var(--wt-text); width: 100%; }
+.pp-tiers input { min-width: 110px; }
+.pp-tiers td:last-child select { min-width: 200px; }
+.pp-note { font-size: .88rem; color: #92400E; }
+.pp-err { color: #9F1239; }
+.pp-fields { padding: 0; margin: 12px 0; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); overflow: visible; }
+.pp-fields .pc-check { grid-column: 1 / -1; }
+.pp-top { display: flex; align-items: center; gap: 16px; }
+.pp-top > b { font: 700 1.9rem 'Outfit', sans-serif; color: var(--wt-text); white-space: nowrap; }
+.pp-bar { height: 10px; border-radius: 6px; background: #EEF2F7; margin: 14px 0; overflow: hidden; }
+.pp-bar i { display: block; height: 100%; background: var(--wt-cyan); transition: width .2s; }
+.pp-miss { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; max-height: 260px; overflow-y: auto; }
+.pp-miss button { border: 0; background: none; padding: 0; text-align: left; color: var(--wt-deep); font: 600 .88rem/1.4 'Inter', sans-serif; cursor: pointer; }
+.pp-review { margin-bottom: 16px; border-color: var(--wt-cyan); }
+.pp-review label { display: grid; gap: 6px; font-size: .85rem; font-weight: 600; margin: 14px 0; }
+.pp-review textarea { border: 1.5px solid var(--wt-line); border-radius: 12px; padding: 10px 12px; font: 400 .95rem 'Inter', sans-serif; width: 100%; }
+@media (max-width: 1240px) { .pc-cols:has(.pp-side) { grid-template-columns: minmax(0, 1fr); } .pp-side { display: contents; } #pp-progress { order: -1; } }
+@media (prefers-reduced-motion: reduce) { .pp-bar i { transition: none; } }
+
+/* La política en cada solicitud (portal-tramos.js) */
+.pt-rule { display: grid; gap: 6px; justify-items: start; }
+.pt-rule small, .pt-steps small { color: var(--wt-text-2); font-size: .82rem; line-height: 1.4; }
+.pt-steps { list-style: none; margin: 16px 0 0; padding: 0; }
+.pt-steps li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--wt-line); }
+.pt-steps small { display: block; margin-top: 2px; overflow-wrap: anywhere; }
+.pt-steps + .pc-muted, .pt-steps + .pc-warn { margin-top: 16px; }
+.pt-gap { margin: 14px 0 0 !important; }
+.pt-add { margin-top: 14px !important; }
+
+/* Registro del proveedor (/proveedor) y su revisión en Compras */
+.pv-main { max-width: 760px; margin: 0 auto !important; }
+.pv-main .pc-new { max-width: none; }
+.pv-body { display: grid; gap: 16px; margin-top: 20px; }
+.pv-body .pc-warn, .pv-profile .pc-warn { margin: 0 !important; }
+.pv-docs { display: grid; gap: 12px; }
+.pv-drop { position: relative; display: flex; align-items: center; gap: 14px; background: #fff; border: 1.5px dashed #94A3B8; border-radius: 18px; padding: 20px 22px; cursor: pointer; }
+.pv-drop:hover, .pv-drop.over { border-color: var(--wt-cyan); background: var(--wt-mist); }
+.pv-drop.done { border-style: solid; border-color: var(--wt-line); }
+.pv-drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+.pv-drop:has(input:focus-visible) { outline: 3px solid var(--wt-cyan); outline-offset: 2px; }
+.pv-drop-t { flex: 1; min-width: 0; }
+.pv-drop-t b { display: block; color: var(--wt-text); }
+.pv-drop-t small { color: var(--wt-text-2); font-size: .88rem; overflow-wrap: anywhere; }
+.pv-pick { color: var(--wt-deep); font-weight: 600; font-size: .9rem; white-space: nowrap; }
+.pv-spin { width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--wt-line); border-top-color: var(--wt-cyan); animation: pv-spin 1s linear infinite; flex: none; }
+@keyframes pv-spin { to { transform: rotate(360deg); } }
+.pv-profile h2 { font-size: 1.4rem; margin: 0; outline: 0; }
+.pv-profile h3, .pv-review h3 { font-size: 1rem; margin-top: 10px; padding-top: 16px; border-top: 1px solid var(--wt-line); }
+.pv-fields { grid-template-columns: 1fr 1fr; }
+.pv-fields small { font-weight: 400; }
+.pv-foot { display: flex; justify-content: flex-end; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+.pv-diff { display: block; color: #92400E; font-weight: 400; font-size: .82rem; }
+.pv-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.pc-dialog a.pc-btn { text-decoration: none; }
+.pv-invites { margin-bottom: 24px; }
+.pv-invites h2 { margin-bottom: 12px; }
+@media (max-width: 680px) { .pv-fields { grid-template-columns: 1fr; } .pv-drop { flex-wrap: wrap; padding: 18px; } .pv-drop-t { flex-basis: 60%; } .pv-foot .pc-btn { width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .pv-spin { animation-duration: 3s; } }

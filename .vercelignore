@@ -1,3 +1,5 @@
 # Código y migraciones de Supabase: no se publican con el sitio
 supabase/
 supabase_migration_dot_*.sql
+supabase_migration_alta_proveedores.sql
+supabase_migration_politica_*.sql

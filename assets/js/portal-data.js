@@ -81,6 +81,19 @@ window.PortalData = (function () {
     clause('renovacion', 'Renovación', 'El contrato se renovará por un año ', 'de forma automática', 'con aviso previo de 60 días', '.', 'empresa', 'abierta'),
   ];
 
+  // Altas de ejemplo: una por revisar y otra que espera los documentos
+  function invites() {
+    const constancia = { rfc: 'EJN190412AB1', legal_name: 'EMPAQUES JACARANDA DEL NORTE', tax_regime: 'General de Ley Personas Morales', address: 'Av. Ejemplo 120, Col. Industrial, Monterrey, Nuevo León', zip: '64000', tax_status: 'ACTIVO', activity: 'Fabricación de envases de cartón', issued_on: iso(-9).slice(0, 10), sells: 'Empaques de cartón', doubtful: [] };
+    const acta = { acta_name: 'EMPAQUES JACARANDA DEL NORTE, S.A. DE C.V.', incorporated_on: '2019-04-12', deed_number: '4821', notary: 'Notaría 12, Monterrey', purpose: 'Fabricar y vender empaques de cartón y plástico', legal_rep: 'Teresa Luna Prado', doubtful: [] };
+    const { doubtful: a, ...fiscal } = constancia, { doubtful: b, acta_name: c, ...legal } = acta;
+    return [
+      { id: 'i1', token: 'ejemplo', providerId: null, contact: 'Marco Luna', email: 'marco@jacaranda.example', status: 'en_revision', note: '', at: iso(-2), submitted: iso(0), expires: iso(28),
+        profile: { ...fiscal, ...legal, person_type: 'moral', contact_name: 'Marco Luna', contact_email: 'marco@jacaranda.example', contact_phone: '55 0000 0000' },
+        files: { constancia: { name: 'constancia.pdf', path: '', data: constancia }, acta: { name: 'acta.pdf', path: '', data: acta } } },
+      { id: 'i2', token: 'ejemplo', providerId: null, contact: 'Inés Robles', email: 'ines@robles.example', status: 'enviada', note: '', at: iso(-1), expires: iso(29), profile: {}, files: {} },
+    ];
+  }
+
   function seed() {
     const doc = (name, exp, status) => ({ name, expires: exp === null ? null : iso(exp), status: status || (exp === null ? 'falta' : 'recibido') });
     const full = (a = 300, b = 260, c = 190, d = 150) => [doc(DOCS[0], a), doc(DOCS[1], b), doc(DOCS[2], c), doc(DOCS[3], d)];
@@ -110,7 +123,7 @@ window.PortalData = (function () {
       p.log = Object.keys(p.dates).map(s => ({ at: p.dates[s], text: text[s] }));
     });
     return {
-      view: 'compras', processes, providers,
+      view: 'compras', processes, providers, invites: invites(),
       policy: { options: 3, chooser: 'compras', rules: 'Las compras de más de $50,000 necesitan la aprobación de Finanzas.\nPide con al menos 15 días de anticipación. Los eventos, con 45 días.\nLos equipos de cómputo se compran con garantía mínima de un año.' },
       changes: [{ id: 'c1', processId: 1043, kind: 'cambio', changes: [['Cantidad', '12']], reason: 'Entran dos personas más al equipo.', by: 'Carlos Ruiz', status: 'pendiente', response: '', at: iso(0) }],
       payments: [
@@ -125,7 +138,7 @@ window.PortalData = (function () {
   function load() {
     try {
       const saved = JSON.parse(localStorage.getItem(KEY));
-      if (saved && saved.processes && saved.providers && saved.payments) return Object.assign({ changes: [] }, saved);
+      if (saved && saved.processes && saved.providers && saved.payments) return Object.assign({ changes: [], invites: invites() }, saved);
     } catch (e) { /* datos dañados: se empieza de nuevo */ }
     return seed();
   }
@@ -135,6 +148,7 @@ window.PortalData = (function () {
   // Estado real de un documento según su vigencia
   function docState(d) {
     if (d.status !== 'recibido') return d.status; // falta | solicitado
+    if (d.permanent) return 'vigente'; // el acta constitutiva no vence
     const days = (new Date(d.expires) - Date.now()) / DAY;
     return days < 0 ? 'vencido' : days < 30 ? 'por_vencer' : 'vigente';
   }
@@ -183,9 +197,10 @@ window.PortalData = (function () {
 
   // Segunda etapa del alta: lo legal y fiscal se pide solo cuando la compra avanza
   function requestFormal(v) {
-    if (v.docs.length) return;
+    if (v.stage === 'completo' && v.docs.length) return;
     v.stage = 'completo';
-    v.docs = DOCS.map(name => ({ name, expires: null, status: 'solicitado' }));
+    // Lo que ya entregó en su alta se conserva. Una persona física no tiene acta constitutiva
+    v.docs = DOCS.filter(name => !(name === DOCS[1] && v.person === 'fisica')).map(name => v.docs.find(d => d.name === name) || { name, expires: null, status: 'solicitado' });
   }
 
   // Compras responde a un cambio o cancelación. Mismas reglas que purchase_resolve_change
