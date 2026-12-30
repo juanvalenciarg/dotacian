@@ -955,6 +955,11 @@
         document.addEventListener('DOMContentLoaded', async () => {
           const params = new URLSearchParams(window.location.search);
           currentDeliveryId = params.get('delivery_id');
+          // Las entregas se firman en mi_dotacion.html, que valida el enlace en el servidor
+          if (currentDeliveryId) {
+            window.location.replace('mi_dotacion.html?delivery_id=' + encodeURIComponent(currentDeliveryId));
+            return;
+          }
           const mode = params.get('mode') || (currentDeliveryId ? 'firma' : 'talla');
 
           if (currentDeliveryId) {

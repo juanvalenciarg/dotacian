@@ -377,7 +377,6 @@
 
       let currentDeliveryId = null;
       let currentDelivery = null;
-      let currentEmployeeRoleId = null;
       let currentMode = null;
       const canvas = document.getElementById('signaturePad');
       const ctx = canvas.getContext('2d');
@@ -413,12 +412,12 @@
         console.log("Full URL:", window.location.href);
 
         if (currentMode === 'tallas') {
-          const empId = getParameterByName('emp_id');
-          if (empId) {
-            loadSizesForm(empId);
+          const sizesToken = getParameterByName('token');
+          if (sizesToken) {
+            loadSizesForm(sizesToken);
           } else {
             document.getElementById('hero-emp-name').textContent = "Enlace no válido";
-            document.getElementById('hero-emp-role').textContent = "No se detectó un ID de empleado.";
+            document.getElementById('hero-emp-role').textContent = "Pide a tu empleador que te comparta un enlace nuevo.";
             document.querySelector('.mi-cards').style.display = 'none';
           }
         } else {
@@ -461,27 +460,37 @@
         ctx.strokeStyle = '#0f172a';
       });
 
-      async function loadSizesForm(empId) {
+      // Mensajes para los errores que devuelven size_request_get/submit.
+      const SIZE_LINK_ERRORS = {
+        invalid: ['Enlace no válido', 'Pide a tu empleador que te comparta un enlace nuevo.'],
+        expired: ['Enlace vencido', 'Pide a tu empleador que te comparta un enlace nuevo.'],
+        already_confirmed: ['Tallas ya confirmadas', 'Ya registraste tus tallas con este enlace. Si necesitas cambiarlas, pide un enlace nuevo.']
+      };
+
+      // El token se valida en el servidor (size_request_get/submit): esta
+      // página nunca lee ni escribe company_employees directo.
+      async function loadSizesForm(token) {
         const checklist = document.getElementById('delivery-checklist');
         const heroName = document.getElementById('hero-emp-name');
         const heroRole = document.getElementById('hero-emp-role');
 
+        const showLinkError = (code) => {
+          const [title, desc] = SIZE_LINK_ERRORS[code] || SIZE_LINK_ERRORS.invalid;
+          heroName.textContent = title;
+          heroRole.textContent = desc;
+          document.querySelector('.mi-cards').style.display = 'none';
+        };
+
         try {
-          const { data: emp, error } = await _supabase
-            .from('company_employees')
-            .select('*')
-            .eq('id', empId)
-            .single();
-
-          if (error || !emp) throw error || new Error("Empleado no encontrado");
-
-          const expiresAt = emp.sizes_request_expires_at ? new Date(emp.sizes_request_expires_at) : null;
-          if (!expiresAt || expiresAt.getTime() < Date.now()) {
-            heroName.textContent = "Enlace vencido";
-            heroRole.textContent = "Pide a tu empleador que te comparta un enlace nuevo.";
-            document.querySelector('.mi-cards').style.display = 'none';
+          const { data: res, error } = await _supabase.rpc('size_request_get', { p_token: token });
+          if (error) throw error;
+          if (!res || !res.ok) {
+            showLinkError(res?.error);
             return;
           }
+
+          const emp = res.employee;
+          const expiresAt = new Date(res.expires_at);
 
           heroName.textContent = `${emp.first_name} ${emp.last_name}`;
           heroRole.textContent = emp.role || 'Empleado';
@@ -560,15 +569,12 @@
             };
 
             try {
-              const updatePromise = _supabase.from('company_employees')
-                .update({
-                  shirt_size: document.getElementById('emp-size-camisa').value,
-                  pants_size: document.getElementById('emp-size-pantalon').value,
-                  shoe_size: document.getElementById('emp-size-calzado').value,
-                  sizes_confirmed_at: new Date().toISOString()
-                })
-                .eq('id', empId)
-                .select();
+              const updatePromise = _supabase.rpc('size_request_submit', {
+                p_token: token,
+                p_shirt_size: document.getElementById('emp-size-camisa').value,
+                p_pants_size: document.getElementById('emp-size-pantalon').value,
+                p_shoe_size: document.getElementById('emp-size-calzado').value
+              });
               const TIMED_OUT = Symbol('timeout');
               const timeoutPromise = new Promise(resolve => setTimeout(() => resolve(TIMED_OUT), 12000));
 
@@ -577,12 +583,9 @@
               if (result === TIMED_OUT) {
                 // No respondió a tiempo: en vez de asumir que falló, confirmamos
                 // directo con la base si el guardado de todas formas se aplicó.
-                const { data: check } = await _supabase.from('company_employees')
-                  .select('sizes_confirmed_at')
-                  .eq('id', empId)
-                  .maybeSingle();
+                const { data: check } = await _supabase.rpc('size_request_get', { p_token: token });
 
-                if (check && check.sizes_confirmed_at) {
+                if (check && check.error === 'already_confirmed') {
                   showSavedSuccess();
                 } else {
                   alert("La conexión está tardando demasiado. Revisa tu internet e intenta de nuevo.");
@@ -591,10 +594,16 @@
                 return;
               }
 
-              const { data: updatedData, error: updateErr } = result;
-              if (updateErr) throw updateErr;
-              if (!updatedData || updatedData.length === 0) {
-                throw new Error("Supabase RLS bloqueó la actualización (El usuario es anónimo).");
+              const { data: submitRes, error: submitErr } = result;
+              if (submitErr) throw submitErr;
+              if (!submitRes || !submitRes.ok) {
+                if (submitRes?.error === 'invalid_size') {
+                  alert('Alguna de las tallas no es válida. Revisa tu selección e intenta de nuevo.');
+                  resetButton();
+                } else {
+                  showLinkError(submitRes?.error);
+                }
+                return;
               }
 
               showSavedSuccess();
@@ -626,68 +635,26 @@
         }
 
         try {
-          // Fetch delivery details with employee and company info
-          const { data: del, error } = await _supabase
-            .from('uniform_deliveries')
-            .select('*, company_employees!inner(id, first_name, last_name, role, company_id)')
-            .eq('id', id)
-            .maybeSingle();
-
+          // El servidor valida el enlace y devuelve solo esta entrega: la página
+          // nunca lee ni escribe las tablas directo (supabase_migration_entregas_funciones.sql)
+          const { data: del, error } = await _supabase.rpc('delivery_open', { p_delivery: id });
           if (error) throw error;
-          if (!del) {
+
+          // Bloquear si ya está firmado
+          if (del && del.error === 'already_signed') {
+            document.getElementById('successModal').classList.add('active');
+            tryAutoCloseTab();
+            return;
+          }
+          if (!del || !del.ok) {
             heroName.textContent = "No encontrado";
             checklist.innerHTML = '<div style="text-align:center; padding:1rem; color:#64748B;">Entrega no existe o link expirado.</div>';
             return;
           }
 
-          // Store del in currentDelivery
           currentDelivery = del;
-
-          // Bloquear si ya está firmado
-          if (del.status === 'signed') {
-            document.getElementById('successModal').classList.add('active');
-            tryAutoCloseTab();
-            return;
-          }
-
-          // 1. Mark as Delivered and Confirmed in the audit table (Simplificado + Log de Error)
-          try {
-            const { error: auditError } = await _supabase.from('confirmation_links')
-              .upsert({
-                delivery_id: id,
-                status: 'confirmed',
-                is_delivered: true,
-                delivered_at: new Date().toISOString()
-              }, { onConflict: 'delivery_id' });
-
-            if (auditError) console.error("--- ERROR DE AUDITORÍA (Carga) ---", auditError);
-          } catch (e) {
-            console.error("Excepción en auditoría:", e);
-          }
-
-          const emp = del.company_employees;
-          heroName.textContent = `${emp.first_name} ${emp.last_name}`;
-          heroRole.textContent = emp.role || 'Empleado';
-
-          // Store context IDs for later use in storage upload
-          canvas.dataset.companyId = emp.company_id;
-          canvas.dataset.employeeId = emp.id;
-
-          // Resolver el role_definition.id del rol del empleado, para que
-          // el descuento de stock al firmar salga del bucket de ese rol
-          // específico y no de uno compartido entre todos los roles.
-          try {
-            const { data: roleDef } = await _supabase
-              .from('role_definition')
-              .select('id')
-              .eq('company_id', emp.company_id)
-              .ilike('role_name', (emp.role || '').trim())
-              .maybeSingle();
-            currentEmployeeRoleId = roleDef ? roleDef.id : null;
-          } catch (e) {
-            console.warn('No se pudo resolver el rol del empleado para ligar el stock:', e);
-            currentEmployeeRoleId = null;
-          }
+          heroName.textContent = `${del.first_name} ${del.last_name}`;
+          heroRole.textContent = del.role || 'Empleado';
 
           checklist.innerHTML = '';
           if (del.items && Array.isArray(del.items)) {
@@ -762,7 +729,7 @@
       }
 
       async function submitConfirmation() {
-        if (!currentDeliveryId) return;
+        if (!currentDeliveryId || !currentDelivery) return;
         const btn = document.getElementById('startConfirmBtn');
         const originalText = btn.innerHTML;
         btn.disabled = true;
@@ -772,76 +739,27 @@
           const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
           if (!blob) throw new Error("No se pudo generar la imagen");
 
-          const fileName = `${canvas.dataset.companyId}/${canvas.dataset.employeeId}/${currentDeliveryId}_${Date.now()}.png`;
+          const fileName = `${currentDelivery.folder}/${currentDeliveryId.toLowerCase()}_${Date.now()}.png`;
 
-          // 2. Upload PNG to Supabase Storage Bucket 'signatures'
-          const { data: uploadData, error: uploadError } = await _supabase.storage
+          // Subir la imagen al bucket 'signatures'
+          const { error: uploadError } = await _supabase.storage
             .from('signatures')
-            .upload(fileName, blob, { cacheControl: '3600', upsert: true });
+            .upload(fileName, blob, { cacheControl: '3600', upsert: false });
 
           if (uploadError) {
             console.error("Error subiendo firma:", uploadError);
             throw new Error("No se pudo subir la imagen de la firma al servidor.");
           }
 
-          // 3. Get the Public URL
-          const { data: { publicUrl } } = _supabase.storage.from('signatures').getPublicUrl(fileName);
-          const now = new Date().toISOString();
-
-          // 4. Update the delivery record
-          const { error: delUpdateError } = await _supabase
-            .from('uniform_deliveries')
-            .update({
-              status: 'signed',
-              signed_at: now,
-              signature_url: publicUrl
-            })
-            .eq('id', currentDeliveryId);
-
-          if (delUpdateError) {
-            console.error("Error actualizando entrega:", delUpdateError);
-            throw new Error("No se pudo actualizar el registro de entrega en la base de datos.");
+          // Firma, descuento de bodega y auditoría en una sola operación del servidor
+          const { data: signed, error: signError } = await _supabase.rpc('delivery_sign', {
+            p_delivery: currentDeliveryId,
+            p_path: fileName
+          });
+          if (signError || !signed || (!signed.ok && signed.error !== 'already_signed')) {
+            console.error("Error firmando entrega:", signError || signed);
+            throw new Error("No se pudo registrar la firma de la entrega.");
           }
-
-          // 5. Subtract delivered items from warehouse inventory (company_storage)
-          if (currentDelivery && currentDelivery.items && Array.isArray(currentDelivery.items)) {
-            const checkboxes = document.querySelectorAll('#delivery-checklist input[type="checkbox"]');
-            const storageSubtractions = [];
-
-            currentDelivery.items.forEach((item, index) => {
-              const isChecked = checkboxes[index] ? checkboxes[index].checked : false;
-              if (isChecked) {
-                storageSubtractions.push({
-                  company_id: canvas.dataset.companyId,
-                  sku: 'DELIVERY',
-                  product_name: item.name,
-                  category: 'Entrega de Uniformes',
-                  size: item.size || 'N/A',
-                  quantity: -Math.abs(item.qty || 1), // Negative quantity to deduct from stock
-                  status: 'available',
-                  role_id: currentEmployeeRoleId || null
-                });
-              }
-            });
-
-            if (storageSubtractions.length > 0) {
-              const { error: storageErr } = await _supabase
-                .from('company_storage')
-                .insert(storageSubtractions);
-
-              if (storageErr) {
-                console.error("Error updating warehouse stock:", storageErr);
-                throw new Error("No se pudo actualizar el inventario de la bodega.");
-              }
-            }
-          }
-
-          // 6. Finalize audit trail (Opcional, no bloquea el éxito)
-          try {
-            await _supabase.from('confirmation_links').update({
-              is_signed: true, signed_at: now, status: 'signed'
-            }).eq('delivery_id', currentDeliveryId);
-          } catch (e) { console.warn("Error no crítico en auditoría:", e); }
 
           // Solo si llegamos aquí mostramos el éxito
           document.getElementById('successModal').classList.add('active');

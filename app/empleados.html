@@ -4099,17 +4099,20 @@
       }
     }
 
-    async function generateAndShowSizeLink(url, empId, phone, employeeName) {
-      if (empId) {
-        try {
-          const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
-          await _supabase.from('company_employees')
-            .update({ sizes_request_expires_at: expiresAt, sizes_confirmed_at: null })
-            .eq('id', empId);
-          fetchEmployees();
-        } catch (err) {
-          console.error('Error al fijar la expiración del enlace de tallas:', err);
-        }
+    // El token y su vencimiento de 24h los genera el servidor
+    // (size_request_create). Cada llamada invalida el link anterior.
+    async function generateAndShowSizeLink(empId, phone, employeeName) {
+      let url;
+      try {
+        const { data, error } = await _supabase.rpc('size_request_create', { p_employee_id: empId });
+        if (error) throw error;
+        if (!data || !data.ok) throw new Error(data?.error || 'sin respuesta');
+        url = `${window.location.origin}/mi_dotacion.html?mode=tallas&token=${data.token}`;
+        fetchEmployees();
+      } catch (err) {
+        console.error('Error al generar el enlace de tallas:', err);
+        showToast('Error', 'No se pudo generar el enlace de tallas. Intenta de nuevo.', 'error');
+        return;
       }
 
       window._sizeLinkPhone = phone || '';
@@ -4148,8 +4151,7 @@
     function copySizeLink() {
       if (!currentDetailEmployeeId) return;
       const emp = allEmployees.find(e => e.db_id === currentDetailEmployeeId);
-      const url = `${window.location.origin}/mi_dotacion.html?mode=tallas&emp_id=${currentDetailEmployeeId}`;
-      generateAndShowSizeLink(url, currentDetailEmployeeId, emp?.phone, emp?.name);
+      generateAndShowSizeLink(currentDetailEmployeeId, emp?.phone, emp?.name);
     }
 
     function enableSizeEditing() {
@@ -4497,10 +4499,8 @@
         }
 
         if (requestSizes) {
-          const url = `${window.location.origin}/mi_dotacion.html?mode=tallas&emp_id=${newEmp.id}`;
-
           showToast("Empleado Agregado", `Se ha registrado a ${name} exitosamente.`);
-          generateAndShowSizeLink(url, newEmp.id, phone, `${name} ${lastName}`.trim());
+          generateAndShowSizeLink(newEmp.id, phone, `${name} ${lastName}`.trim());
         } else {
           showToast("Empleado Agregado", `Se ha registrado a ${name} exitosamente.`);
         }

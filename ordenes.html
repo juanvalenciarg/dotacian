@@ -1326,7 +1326,7 @@
           let publicUrl = '';
           const { data: uploadData, error: uploadErr } = await _supabase.storage
             .from('signatures')
-            .upload(filePath, currentUploadedFile, { cacheControl: '3600', upsert: true });
+            .upload(filePath, currentUploadedFile, { cacheControl: '3600', upsert: false });
 
           if (uploadErr) {
             console.warn('Storage upload error (using fallback url):', uploadErr);
