@@ -220,6 +220,16 @@
     }
 
     /* Table Styles */
+    .dot-cell { display: flex; flex-direction: column; align-items: flex-start; gap: 0.35rem; }
+    .dot-cell small { color: #475569; font-size: 0.8rem; }
+    .dot-btn { border: none; border-radius: 999px; padding: 0.45rem 0.95rem; font: inherit; font-size: 0.8rem; font-weight: 700; background: #06B6D4; color: #080A10; cursor: pointer; white-space: nowrap; }
+    .dot-btn.off { background: #F1F5F9; color: #475569; }
+    .dot-btn:focus-visible { outline: 3px solid #0F172A; outline-offset: 2px; }
+    .dot-slug { display: block; margin-top: 1.25rem; text-align: left; font-weight: 700; color: #0F172A; }
+    .dot-slug span { display: flex; align-items: center; gap: 0.35rem; margin: 0.4rem 0; font-weight: 400; white-space: nowrap; }
+    .dot-slug input { flex: 1; min-width: 0; }
+    .dot-slug small { font-weight: 400; color: #64748B; }
+
     .table-container {
       background: white;
       border-radius: 0.75rem;
@@ -633,11 +643,12 @@
                   <th>País</th>
                   <th># Administradores</th>
                   <th>Fecha de Creación</th>
+                  <th>Dot</th>
                 </tr>
               </thead>
               <tbody id="companiesTableBody">
                 <tr>
-                  <td colspan="6" style="text-align: center; color: #64748B; padding: 2rem;">Cargando empresas...
+                  <td colspan="7" style="text-align: center; color: #64748B; padding: 2rem;">Cargando empresas...
                   </td>
                 </tr>
               </tbody>
@@ -1146,6 +1157,7 @@
 
     let allCompanies = [];       // Cache: company_profile rows + .admins[]
     let currentCompanyRecord = null; // Empresa abierta en el drawer
+    let dotCompanies = null;     // Permiso y enlace de Dot por empresa; null = no disponible
     let pendingCompanyLogoFile = null; // Archivo de logo elegido, se sube al guardar
 
     // Validación de sesión administrativa
@@ -1177,9 +1189,10 @@
     async function loadAllCompanies() {
       const tbody = document.getElementById('companiesTableBody');
       try {
-        const [companiesRes, usersRes] = await Promise.all([
+        const [companiesRes, usersRes, dotRes] = await Promise.all([
           _supabase.from('company_profile').select('*').order('company_name', { ascending: true }),
-          _supabase.from('company_user').select('*')
+          _supabase.from('company_user').select('*'),
+          _supabase.rpc('admin_dot_companies')
         ]);
 
         if (companiesRes.error) throw companiesRes.error;
@@ -1192,6 +1205,9 @@
           ...c,
           admins: users.filter(u => u.company_id === c.id || u.id === c.id)
         }));
+        // Sin supabase_migration_dot_admin.sql no hay a quién habilitar: la tabla sigue funcionando
+        if (dotRes.error) console.warn('No se cargó el estado de Dot:', dotRes.error.message);
+        dotCompanies = dotRes.error ? null : dotRes.data;
 
         renderCompaniesTable(allCompanies);
 
@@ -1202,14 +1218,14 @@
         if (manageCompany && !currentCompanyRecord) openCompanyDrawer(manageCompany);
       } catch (err) {
         console.error("Error cargando empresas:", err);
-        if (tbody) tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: #EF4444;">Error al cargar empresas.</td></tr>`;
+        if (tbody) tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: #EF4444;">Error al cargar empresas.</td></tr>`;
       }
     }
 
     function renderCompaniesTable(list) {
       const tbody = document.getElementById('companiesTableBody');
       if (!list || list.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" style="text-align: center;">No hay empresas registradas.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align: center;">No hay empresas registradas.</td></tr>`;
         return;
       }
 
@@ -1228,7 +1244,9 @@
           <td><span style="font-weight: 600; color: #475569;">${company.country || 'N/A'}</span></td>
           <td><span style="font-weight: 700; color: #0F172A;">${company.admins.length}</span></td>
           <td>${formatDateShort(company.created_at)}</td>
+          <td></td>
         `;
+        tr.lastElementChild.append(dotControl(company));
         tbody.appendChild(tr);
       });
     }
@@ -1305,6 +1323,69 @@
     }
 
     // -------- Ficha y Drawer de Empresa --------
+
+    // -------- Dot: qué empresas pueden usarlo --------
+    // Dotacian habilita la empresa; después Compras administra su enlace en su portal
+    // (Solicitudes → Enlace para las áreas).
+
+    function dotControl(company) {
+      if (!dotCompanies) return document.createTextNode('No disponible');
+      const dot = dotCompanies.find(d => d.company_id === company.id);
+      const on = !!(dot && dot.allowed);
+      const box = document.createElement('div');
+      box.className = 'dot-cell';
+      if (on) {
+        const link = document.createElement('small');
+        link.textContent = `/pedir/${dot.slug}${dot.enabled ? '' : ' · apagado por la empresa'}`;
+        box.append(link);
+      }
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = on ? 'dot-btn off' : 'dot-btn';
+      button.textContent = on ? 'Deshabilitar' : 'Habilitar Dot';
+      button.setAttribute('aria-label', `${on ? 'Deshabilitar' : 'Habilitar'} Dot para ${company.company_name || 'esta empresa'}`);
+      button.onclick = (e) => { e.stopPropagation(); on ? askDisableDot(company) : askEnableDot(company, dot); };
+      box.append(button);
+      return box;
+    }
+
+    const escapeText = (t) => { const d = document.createElement('div'); d.textContent = t; return d.innerHTML; };
+
+    function askEnableDot(company, dot) {
+      // La dirección se elige solo la primera vez
+      let slug = dot ? dot.slug : (company.company_name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
+      showConfirmDialog({
+        title: 'Habilitar Dot',
+        message: `<b>${escapeText(company.company_name || 'Esta empresa')}</b> podrá usar a Dot en su portal y compartir un enlace con sus áreas. El uso se cobra en la cuenta de Anthropic de Dotacian.` + (dot
+          ? `<br><br>Conserva su enlace: <b>/pedir/${escapeText(dot.slug)}</b>`
+          : `<label class="dot-slug">Dirección del enlace<span>dotacian.com/pedir/<input id="dotSlug" class="form-control" maxlength="60" autocomplete="off" spellcheck="false"></span><small>No se puede cambiar después.</small></label>`),
+        confirmText: 'Habilitar',
+        danger: false,
+        onConfirm: () => setDot(company, true, slug)
+      });
+      const input = document.getElementById('dotSlug');
+      if (input) { input.value = slug; input.oninput = () => { slug = input.value.trim().toLowerCase(); }; input.focus(); }
+    }
+
+    function askDisableDot(company) {
+      showConfirmDialog({
+        title: 'Deshabilitar Dot',
+        message: `Las personas de <b>${escapeText(company.company_name || 'esta empresa')}</b> dejarán de conversar con Dot y su enlace se cerrará. Sus solicitudes y los correos autorizados se conservan.`,
+        confirmText: 'Deshabilitar',
+        onConfirm: () => setDot(company, false)
+      });
+    }
+
+    async function setDot(company, allowed, slug) {
+      const { error } = await _supabase.rpc('admin_set_dot', { p_company: company.id, p_allowed: allowed, p_slug: slug || null });
+      if (error) {
+        console.error('Dot:', error);
+        return showToast('No se pudo guardar', error.code === 'P0001' ? error.message : 'Inténtalo de nuevo.', 'error');
+      }
+      showToast(allowed ? 'Dot habilitado' : 'Dot deshabilitado', allowed ? 'La empresa ya puede activar su enlace en Solicitudes.' : 'La empresa ya no puede usarlo.');
+      await loadAllCompanies();
+      if (typeof searchCompanies === 'function') searchCompanies();
+    }
 
     function openCompanyDetail(company) {
       window.location.href = `admin.empresa.html?id=${encodeURIComponent(company.id)}`;
